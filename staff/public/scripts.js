@@ -33,15 +33,14 @@ const closedBanners = new Set();
 let page = 1;
 let pageSize = PAGE_SIZES[0];
 
-// The vehicle types, their Bootstrap icons and colour class (specs D33;
-// the colours are in style.css). The server accepts only these keys; an
+// The vehicle types (specs D33). The icon and the colour come from the
+// class `vt-<key>` in style.css. The server accepts only these keys; an
 // unknown key shows the car.
 const VEHICLES = {
-  car:      { name: 'Лек автомобил', icon: 'bi-car-front-fill' },
-  // Bootstrap Icons has no jeep: the boxy truck front is the nearest.
-  jeep:     { name: 'Джип',          icon: 'bi-truck-front-fill' },
-  bus:      { name: 'Автобус',       icon: 'bi-bus-front-fill' },
-  electric: { name: 'Електромобил',  icon: 'bi-ev-front-fill' },
+  car:      { name: 'Лек автомобил' },
+  jeep:     { name: 'Джип' },
+  bus:      { name: 'Автобус' },
+  electric: { name: 'Електромобил' },
 };
 
 // Order of the rows: what the staff must do first is on top.
@@ -594,8 +593,7 @@ function renderTable() {
       </td>
       <td>
         <div class="d-flex align-items-center gap-2">
-          <span class="vt-chip vt-${vehicleKey}" title="${vehicle.name}" aria-label="${vehicle.name}">
-            <i class="bi ${vehicle.icon}"></i></span>
+          <span class="vt-svg vt-big vt-${vehicleKey}" title="${vehicle.name}" role="img" aria-label="${vehicle.name}"></span>
           <div>
             <div class="fw-semibold" style="font-size:13px;">${escHtml(c.carModel)}${c.isNew
               ? ' <span class="badge bg-info-subtle text-info-emphasis ms-1" title="Нов автомобил">Нов</span>' : ''}</div>

@@ -22,8 +22,8 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 - [x] `lib/store.js`: the four columns (optional in an old file), the status name "Обадено".
 - [x] `app.js`: `POST /api/customers/:id/called`.
 - [x] Dashboard: icon buttons in the form, icon in the table, phone icon, "Обадих се", "За известяване".
-- [x] Bootstrap Icons for the types (own SVG files removed, owner 2026-11-22).
-- [x] Owner feedback (2026-11-22): wide form, small buttons, "Електромобил", "Нов"; then Bootstrap Icons; then big filled icons, one colour for each type, a round chip in the table (staff: icons hard to see).
+- [x] `public/icons/`: car, jeep, bus, electric as stencils (holes for windows and wheels), painted in the type colour by `style.css`.
+- [x] Owner feedback (2026-11-22): wide form, small buttons, "Електромобил", "Нов"; then a compare of Bootstrap Icons and our SVG: our side-view SVG files, one colour for each type, a new electric shape (owner).
 - [x] `tools/make-test-data.js`: the 50 generated customers have the new data (bus, jeep, electric, "Нов", call, call marks), plus 4 fixed ones.
 - [x] Tests, both time zones.
 - [ ] Help pages and `staff/ИНСТРУКЦИЯ.md`: see `plan/to-do.md`.
@@ -37,7 +37,7 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 ## Owner checks
 
 - [ ] Open "Добави клиент": the window is wide, the rows are short, the buttons are small.
-- [ ] Add a customer with each vehicle type, one with "Нов". The coloured chip and the "Нов" badge in the table are right, and easy to see.
+- [ ] Add a customer with each vehicle type, one with "Нов". The coloured icon and the "Нов" badge in the table are right, and easy to see. The electric car does not look like the car.
 - [ ] A bus with the last inspection today: "Следващ преглед" is 6 months later.
 - [ ] A customer with "Обаждане" on the reminder day: the card "За известяване" shows a phone icon and "Обадих се". A click asks yes / no. After "yes" the status is "Обадено".
 - [ ] Open the Excel file: the columns "Вид", "Нов", "Известяване", "Обаждане на" are there. Type "Автобус" in "Вид" by hand, reload: the dates change.

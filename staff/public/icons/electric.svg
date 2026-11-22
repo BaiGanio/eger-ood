@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40">
+  <!-- Electric car (specs D33): a short hatchback (no boot, a round roof)
+       with a big lightning bolt on the side and a charging cable with a plug
+       at the back, so it does not look like car.svg. Holes as in car.svg. -->
+  <mask id="cut">
+    <rect width="64" height="40" fill="#fff"/>
+    <path fill="#000" d="M16 17.5l6-6.2c.9-.9 2-1.3 3.2-1.3H29v7.5zM32 10h7.5c1.2 0 2.2.6 2.8 1.6l3.4 5.9H32z"/>
+    <path fill="#000" d="M33.5 18.5l-8 8.3h5l-2.5 5.2 9-9.2h-5l3-4.3z"/>
+    <g fill="none" stroke="#000" stroke-width="2"><circle cx="15" cy="31" r="6"/><circle cx="43" cy="31" r="6"/></g>
+    <g fill="#000"><circle cx="15" cy="31" r="2"/><circle cx="43" cy="31" r="2"/></g>
+  </mask>
+  <g fill="#3d4a5c" mask="url(#cut)">
+    <path d="M5 31c-2 0-3-1-3-3v-5.5c0-1.8 1.2-3 3-3.4l7.5-1.9 8-8.3C22 7.4 23.6 7 25.5 7H40c2.4 0 4.3 1.2 5.4 3.2L50 18.5c1.3.3 2 1.5 2 3V28c0 2-1 3-3 3z"/>
+    <circle cx="15" cy="31" r="6"/><circle cx="43" cy="31" r="6"/>
+    <path fill="none" stroke="#3d4a5c" stroke-width="2" stroke-linecap="round" d="M52 23c4 0 5 2 5 5v1"/>
+    <rect x="54" y="29" width="6" height="5" rx="1.2"/>
+    <rect x="55.3" y="34" width="1.2" height="3"/><rect x="57.5" y="34" width="1.2" height="3"/>
+  </g>
+</svg>

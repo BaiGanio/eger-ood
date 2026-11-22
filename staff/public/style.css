@@ -159,19 +159,25 @@ body.sidebar-closed .help-menu { display: none !important; }
 }
 .choice-btn .when-on, .btn-check:checked + .choice-btn .when-off { display: none; }
 .btn-check:checked + .choice-btn .when-on { display: inline; }
-/* One colour for each vehicle type: in the form and in the table chip (specs D33). */
+/* Vehicle type icons (specs D33): our side-view SVG files in icons/, used
+   as a stencil (mask) and painted in the colour of the type. The windows and
+   wheel lines are holes in the file. One colour for each type, here only. */
 .vt-car      { --vt: #0d6efd; }
 .vt-jeep     { --vt: #198754; }
 .vt-bus      { --vt: #e8590c; }
 .vt-electric { --vt: #0aa2c0; }
-.choice-btn .vt-icon { font-size: 20px; line-height: 1; color: var(--vt); }
+.vt-svg {
+  display: inline-block; flex-shrink: 0; width: 32px; height: 20px;
+  background: var(--vt);
+  -webkit-mask: no-repeat center / contain; mask: no-repeat center / contain;
+}
+.vt-big { width: 44px; height: 28px; }
+.vt-car .vt-svg,      .vt-svg.vt-car      { -webkit-mask-image: url(icons/car.svg);      mask-image: url(icons/car.svg); }
+.vt-jeep .vt-svg,     .vt-svg.vt-jeep     { -webkit-mask-image: url(icons/jeep.svg);     mask-image: url(icons/jeep.svg); }
+.vt-bus .vt-svg,      .vt-svg.vt-bus      { -webkit-mask-image: url(icons/bus.svg);      mask-image: url(icons/bus.svg); }
+.vt-electric .vt-svg, .vt-svg.vt-electric { -webkit-mask-image: url(icons/electric.svg); mask-image: url(icons/electric.svg); }
 .btn-check:checked + .choice-btn[class*="vt-"] {
   border-color: var(--vt); color: var(--bs-body-color);
   background: color-mix(in srgb, var(--vt) 12%, #fff); box-shadow: inset 0 0 0 1px var(--vt);
-}
-.vt-chip {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 30px; height: 30px; border-radius: 50%;
-  background: var(--vt); color: #fff; font-size: 16px;
 }
 .btn-check:focus-visible + .choice-btn { box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }
