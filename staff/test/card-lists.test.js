@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inComingList, inOverdueList, inSendList, inSentList } from '../public/card-lists.js';
+import { inComingList, inOverdueList, inSendList, inSentList, notifiedAt } from '../public/card-lists.js';
 
 const send = (status, nextReminderDate) => ({ status, nextReminderDate });
 const expired = (status, nextServiceDate) => ({ status, nextServiceDate });
@@ -70,4 +70,12 @@ test('a customer with no SMS is never in the coming list', () => {
   for (const status of ['due', 'pending']) {
     assert.equal(inComingList(coming('2026-11-20', status), '2026-11-15', '2026-12-15'), false);
   }
+});
+
+test('a call counts in the "Изпратени SMS" list like an SMS (specs D34)', () => {
+  const called = { status: 'sent', smsSentAt: null, calledAt: '2026-11-15T09:00:00' };
+  assert.equal(notifiedAt(called), '2026-11-15T09:00:00');
+  assert.equal(inSentList(called, '2026-11-15'), true);
+  assert.equal(inSentList(called, '2026-11-16'), false);
+  assert.equal(notifiedAt({ smsSentAt: null, calledAt: null }), null);
 });

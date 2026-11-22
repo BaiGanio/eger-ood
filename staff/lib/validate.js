@@ -6,6 +6,7 @@
 
 import { isDateText } from './dates.js';
 import { normalizePlate, unknownTemplateNames } from '../public/sms-text.js';
+import { CONTACT_WAYS, DEFAULT_CONTACT, DEFAULT_VEHICLE, INSPECTION_MONTHS } from './reminders.js';
 
 /** E.164 phone: "+", country code, 8 to 15 digits in all. */
 export const PHONE = /^\+[1-9]\d{7,14}$/;
@@ -39,6 +40,12 @@ export function samePlateCustomer(customers, plate, exceptId = null) {
   return customers.find(c => c.id !== exceptId && plateKey(c.carPlate) === key) ?? null;
 }
 
+// Fields with a fixed list of values (specs D33, D34): the list and the default.
+const CHOICE_FIELDS = {
+  vehicleType: { values: Object.keys(INSPECTION_MONTHS), fallback: DEFAULT_VEHICLE },
+  contactBy: { values: CONTACT_WAYS, fallback: DEFAULT_CONTACT },
+};
+
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
@@ -58,6 +65,12 @@ export function checkCustomer(body, { existing = null, today, customers = [] }) 
     if (typeof given !== 'string') return { error: 'Невалидна заявка.' };
     value[field] = given.trim();
     if (value[field].length > max) return { error: 'Текстът в някое от полетата е твърде дълъг.' };
+  }
+
+  for (const [field, { values, fallback }] of Object.entries(CHOICE_FIELDS)) {
+    const given = Object.hasOwn(body, field) ? body[field] : existing?.[field] ?? fallback;
+    if (!values.includes(given)) return { error: 'Невалидна заявка.' };
+    value[field] = given;
   }
 
   // The same clean-up as for a row that comes from the Excel file.

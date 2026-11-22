@@ -64,6 +64,16 @@ export function addYears(text, years) {
   return toDateText(year, p.month, Math.min(p.day, daysInMonth(year, p.month)));
 }
 
+/** Add months to a date text. A day that the month does not have → its last day. */
+export function addMonths(text, months) {
+  const p = parseDateText(text);
+  if (!p) throw new RangeError(`Not a date: ${text}`);
+  const index = p.year * 12 + (p.month - 1) + months;
+  const year = Math.floor(index / 12);
+  const month = index - year * 12 + 1;
+  return toDateText(year, month, Math.min(p.day, daysInMonth(year, month)));
+}
+
 /** Day of the week: 0 = Sunday … 6 = Saturday. */
 export function weekday(text) {
   const p = parseDateText(text);

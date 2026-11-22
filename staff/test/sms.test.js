@@ -257,3 +257,13 @@ test('two yearly cycles with no hand fix', async t => {
   assert.equal(c.status, 'pending');
   assert.equal(c.nextServiceDate, '2028-11-26');
 });
+
+test('a customer who wants a call gets no SMS (specs D34)', async t => {
+  await freshFolder(t);
+  await seed(customer({ contactBy: 'call' }));
+  const { calls, send } = fakeSend();
+  await assert.rejects(sendReminder('c001', { now: at(2026, 11, 17), send }),
+    err => err instanceof SendError && err.code === 'CALL_ONLY');
+  assert.equal(calls.length, 0);
+  assert.equal((await readData()).customers[0].smsSentAt, null);
+});

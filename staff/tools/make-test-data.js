@@ -12,7 +12,7 @@
 // are relative to today, so the file is useful on any day.
 
 import fs from 'fs/promises';
-import { addDays, addYears, localDateText, parseDateText, weekday } from '../lib/dates.js';
+import { addDays, addMonths, addYears, localDateText, parseDateText, weekday } from '../lib/dates.js';
 import { dataFile } from '../lib/paths.js';
 import { DEFAULT_PRICE, DEFAULT_TEMPLATE, DEFAULT_WEEKLY_DAYS_OFF, readData, writeData } from '../lib/store.js';
 
@@ -80,6 +80,18 @@ const customers = [
   // A bad row: no phone. The dashboard must report it and load the other rows.
   { ...base, id: 'c013', name: 'Тест Без Телефон', phone: '',
     carModel: 'Lada Niva', carPlate: 'PB0013TT', lastServiceDate: inspectedFor(addDays(today, 90)) },
+
+  // Vehicle type and phone call (specs D33, D34).
+  // 90: a bus, due today; its inspection was 6 months before the expiry.
+  { ...base, id: 'c090', name: 'Тест Автобус', phone: '+359880000090', vehicleType: 'bus',
+    carModel: 'Setra S 415', carPlate: 'PB0090TT', lastServiceDate: addMonths(addDays(today, 7), -6) },
+  // 91: a jeep whose owner wants a call, due today: "Обадих се" in "За известяване".
+  { ...base, id: 'c091', name: 'Тест Обаждане', phone: '+359880000091', vehicleType: 'jeep', contactBy: 'call',
+    carModel: 'Jeep Wrangler', carPlate: 'PB0091TT', lastServiceDate: inspectedFor(addDays(today, 5)) },
+  // 92: a call customer who was called today: status "Обадено".
+  { ...base, id: 'c092', name: 'Тест Обадено', phone: '+359880000092', contactBy: 'call',
+    calledAt: `${today}T09:30:00`,
+    carModel: 'Toyota Auris', carPlate: 'PB0092TT', lastServiceDate: inspectedFor(addDays(today, 4)) },
 
   ...manyCustomers(),
 ];

@@ -25,7 +25,7 @@ import {
 import { normalizePlate } from '../public/sms-text.js';
 // One phone rule for a row of the Excel file and for a request.
 import { PHONE, plateKey } from './validate.js';
-import { withComputed } from './reminders.js';
+import { DEFAULT_CONTACT, DEFAULT_VEHICLE, withComputed } from './reminders.js';
 
 // ─── Defaults (their one home) ───────────────────────────────────────────────
 
@@ -59,6 +59,11 @@ const CUSTOMER_COLUMNS = [
   { field: 'carPlate',        header: 'Рег. номер',       width: 14 },
   { field: 'lastServiceDate', header: 'Последен преглед', width: 18, numFmt: 'dd.mm.yyyy' },
   { field: 'smsSentAt',       header: 'SMS изпратен на',  width: 20, numFmt: 'dd.mm.yyyy hh:mm', appOnly: true },
+  // Specs D33, D34. `optional`: an old file has none of them; the app adds
+  // them at the end, and an empty cell is the default.
+  { field: 'vehicleType',     header: 'Вид',              width: 16, optional: true },
+  { field: 'contactBy',       header: 'Известяване',      width: 14, optional: true },
+  { field: 'calledAt',        header: 'Обаждане на',      width: 20, numFmt: 'dd.mm.yyyy hh:mm', appOnly: true, optional: true },
   // Computed (specs D31): a copy of what the dashboard shows. The file can
   // have none of them (an old file): the app adds them at the end.
   { field: 'nextServiceDate',  header: 'Следващ преглед', width: 18, numFmt: 'dd.mm.yyyy', appOnly: true, computed: true },
@@ -66,7 +71,14 @@ const CUSTOMER_COLUMNS = [
   { field: 'status',           header: 'Статус',          width: 14, appOnly: true, computed: true },
 ];
 const STORED_COLUMNS = CUSTOMER_COLUMNS.filter(c => !c.computed);
+const REQUIRED_COLUMNS = STORED_COLUMNS.filter(c => !c.optional);
 const COMPUTED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed);
+// The columns that the app adds to an old file.
+const ADDED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed || c.optional);
+
+// The words of the Excel file for the fixed values (specs D33, D34).
+export const VEHICLE_NAMES = { car: 'Лек автомобил', jeep: 'Джип', bus: 'Автобус' };
+export const CONTACT_NAMES = { sms: 'SMS', call: 'Обаждане' };
 
 // The same words as the status badges of the dashboard.
 export const STATUS_NAMES = {
@@ -75,6 +87,12 @@ export const STATUS_NAMES = {
   due: 'За днес',
   pending: 'Очаква',
 };
+
+/** The status word of a customer: after a call, "Обадено" (specs D34). */
+export function statusName(customer) {
+  if (customer.status === 'sent' && customer.calledAt && !customer.smsSentAt) return 'Обадено';
+  return STATUS_NAMES[customer.status];
+}
 
 const SETTING_KEYS = {
   smsTemplate: 'SMS шаблон',
@@ -257,8 +275,8 @@ function findCustomerColumns(ws) {
     const known = CUSTOMER_COLUMNS.find(c => sameText(c.header, header));
     if (known && !cols[known.field]) cols[known.field] = colNumber;
   });
-  // A computed column can be missing: the app adds it (addMissingComputedColumns).
-  const missing = STORED_COLUMNS.filter(c => !cols[c.field]).map(c => `„${c.header}“`);
+  // A computed or optional column can be missing: the app adds it (addMissingColumns).
+  const missing = REQUIRED_COLUMNS.filter(c => !cols[c.field]).map(c => `„${c.header}“`);
   if (missing.length) {
     throw new StoreError('MISSING_COLUMN',
       `В лист „${SHEETS.customers}“ липсва колона ${missing.join(', ')}. ` +
@@ -267,9 +285,16 @@ function findCustomerColumns(ws) {
   return cols;
 }
 
+/** The key of a word from `names` (any case), the default for an empty cell, or null. */
+function readChoice(text, names, fallback) {
+  if (!text) return fallback;
+  return Object.keys(names).find(key => sameText(names[key], text)) ?? null;
+}
+
 /** One sheet row → `{ customer }` or `{ reasons }`. */
 function readCustomerRow(row, cols) {
-  const text = field => cellText(row.getCell(cols[field]));
+  // An optional column that the file does not have reads as empty.
+  const text = field => (cols[field] ? cellText(row.getCell(cols[field])) : '');
   const reasons = [];
 
   const customer = {
@@ -281,6 +306,9 @@ function readCustomerRow(row, cols) {
     carPlate: normalizePlate(text('carPlate')),
     lastServiceDate: null,
     smsSentAt: null,
+    vehicleType: readChoice(text('vehicleType'), VEHICLE_NAMES, DEFAULT_VEHICLE),
+    contactBy: readChoice(text('contactBy'), CONTACT_NAMES, DEFAULT_CONTACT),
+    calledAt: null,
   };
 
   if (!customer.name) reasons.push('липсва име');
@@ -288,6 +316,8 @@ function readCustomerRow(row, cols) {
   else if (!PHONE.test(customer.phone)) reasons.push('телефонът трябва да е текст във вида +359881234567');
   if (!customer.carModel) reasons.push('липсва автомобил');
   if (!customer.carPlate) reasons.push('липсва рег. номер');
+  if (!customer.vehicleType) reasons.push(`„Вид“ трябва да е ${Object.values(VEHICLE_NAMES).map(n => `„${n}“`).join(', ')} или празно`);
+  if (!customer.contactBy) reasons.push(`„Известяване“ трябва да е ${Object.values(CONTACT_NAMES).map(n => `„${n}“`).join(', ')} или празно`);
 
   const lastCell = row.getCell(cols.lastServiceDate);
   if (isBlank(lastCell)) reasons.push('липсва дата на последен преглед');
@@ -301,6 +331,11 @@ function readCustomerRow(row, cols) {
     customer.smsSentAt = readDateTime(sentCell);
     if (!customer.smsSentAt) reasons.push('невалидна дата в „SMS изпратен на“');
   }
+  const calledCell = cols.calledAt ? row.getCell(cols.calledAt) : null;
+  if (calledCell && !isBlank(calledCell)) {
+    customer.calledAt = readDateTime(calledCell);
+    if (!customer.calledAt) reasons.push('невалидна дата в „Обаждане на“');
+  }
 
   return reasons.length ? { reasons } : { customer };
 }
@@ -313,7 +348,7 @@ function computedValues(customer, settings, today) {
   return {
     nextServiceDate: c.nextServiceDate,
     nextReminderDate: c.nextReminderDate,
-    status: STATUS_NAMES[c.status],
+    status: statusName(c),
   };
 }
 
@@ -338,17 +373,17 @@ function writeComputedCells(ws, cols, rowNumber, values) {
   }
 }
 
-/** An old file has no computed columns. They go after the last column in use. */
-function addMissingComputedColumns(ws, cols) {
+/** An old file has no computed or new columns. They go after the last column in use. */
+function addMissingColumns(ws, cols) {
   let last = ws.columnCount;
   ws.getRow(1).eachCell((cell, colNumber) => { last = Math.max(last, colNumber); });
-  for (const c of COMPUTED_COLUMNS) {
+  for (const c of ADDED_COLUMNS) {
     if (cols[c.field]) continue;
     const n = ++last;
     const header = ws.getRow(1).getCell(n);
     header.value = c.header;
     header.font = { bold: true };
-    header.fill = GREY;
+    if (c.appOnly) header.fill = GREY;
     ws.getColumn(n).width = c.width;
     cols[c.field] = n;
   }
@@ -357,7 +392,7 @@ function addMissingComputedColumns(ws, cols) {
 /** True when a computed cell of the file shows another value than the app. */
 function computedIsOld(layout, data, today) {
   const { cols, computedInFile } = layout;
-  if (COMPUTED_COLUMNS.some(c => !cols[c.field])) return true;
+  if (ADDED_COLUMNS.some(c => !cols[c.field])) return true;
   return data.customers.some(customer => {
     const have = computedInFile.get(customer.id);
     const want = computedValues(customer, data, today);
@@ -383,7 +418,7 @@ function readCustomers(wb, problems) {
   ws.eachRow((row, rowNumber) => {
     if (rowNumber === 1) return;
     // A row with only computed cells is empty: the staff cleared the customer.
-    if (STORED_COLUMNS.every(c => isBlank(row.getCell(cols[c.field])))) return;
+    if (REQUIRED_COLUMNS.every(c => isBlank(row.getCell(cols[c.field])))) return;
     lastRow = rowNumber;
 
     const { customer, reasons } = readCustomerRow(row, cols);
@@ -563,6 +598,10 @@ function writeCustomerRow(ws, cols, rowNumber, customer) {
     isDateText(customer.lastServiceDate) ? textToExcelDate(customer.lastServiceDate) : (customer.lastServiceDate ?? null),
     fmt('lastServiceDate'));
   set('smsSentAt', customer.smsSentAt ? momentToExcelDateTime(customer.smsSentAt) : null, fmt('smsSentAt'));
+  set('vehicleType', VEHICLE_NAMES[customer.vehicleType ?? DEFAULT_VEHICLE]);
+  set('contactBy', CONTACT_NAMES[customer.contactBy ?? DEFAULT_CONTACT]);
+  set('calledAt', customer.calledAt ? momentToExcelDateTime(customer.calledAt) : null, fmt('calledAt'));
+  row.getCell(cols.calledAt).fill = GREY;
 }
 
 function deleteRows(ws, rowNumbers) {
@@ -573,7 +612,7 @@ function deleteRows(ws, rowNumbers) {
 /** `settings`: the days off, for the computed cells. */
 function applyCustomers(layout, customers, settings, today) {
   const { ws, cols, rowById, fileIds } = layout;
-  addMissingComputedColumns(ws, cols);
+  addMissingColumns(ws, cols);
   const taken = new Set(rowById.keys());
   const wanted = new Set();
   let lastRow = layout.lastRow;
@@ -846,7 +885,7 @@ async function refreshComputed() {
       const today = localDateText();
       // A save in the meantime did the work already.
       if (!computedIsOld(layout.customers, data, today)) return;
-      addMissingComputedColumns(ws, cols);
+      addMissingColumns(ws, cols);
       for (const customer of data.customers) {
         writeComputedCells(ws, cols, rowById.get(customer.id), computedValues(customer, data, today));
       }

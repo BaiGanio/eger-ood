@@ -31,6 +31,9 @@ function customer(n, extra = {}) {
     carPlate: `PB000${n}TT`,
     lastServiceDate: '2026-01-15',
     smsSentAt: null,
+    vehicleType: 'car',
+    contactBy: 'sms',
+    calledAt: null,
     ...extra,
   };
 }
@@ -84,7 +87,8 @@ test('a missing file is created with all sheets and headers', async t => {
     [SHEETS.customers, SHEETS.settings, SHEETS.holidays, SHEETS.officialHolidays]);
   const headers = wb.getWorksheet(SHEETS.customers).getRow(1).values.slice(1);
   assert.deepEqual(headers, ['ID', 'Име', 'Телефон', 'Адрес', 'Автомобил', 'Рег. номер',
-    'Последен преглед', 'SMS изпратен на', 'Следващ преглед', 'Напомняне на', 'Статус']);
+    'Последен преглед', 'SMS изпратен на', 'Вид', 'Известяване', 'Обаждане на',
+    'Следващ преглед', 'Напомняне на', 'Статус']);
 });
 
 // The computed columns are for the eyes of the staff only (specs D31).
@@ -94,8 +98,8 @@ test('a read does not give the computed columns as data', async t => {
     nextServiceDate: '2027-01-15', nextReminderDate: '2027-01-08', status: 'pending',
   })] });
   const data = await readData();
-  assert.deepEqual(Object.keys(data.customers[0]).sort(), ['address', 'carModel', 'carPlate',
-    'id', 'lastServiceDate', 'name', 'phone', 'smsSentAt']);
+  assert.deepEqual(Object.keys(data.customers[0]).sort(), ['address', 'calledAt', 'carModel', 'carPlate',
+    'contactBy', 'id', 'lastServiceDate', 'name', 'phone', 'smsSentAt', 'vehicleType']);
 });
 
 test('round trip: write then read gives the same data', async t => {
@@ -543,13 +547,13 @@ test('a read with good computed columns does not write the file', async t => {
   assert.deepEqual(await fs.readFile(dataFile()), before);
 });
 
-test('an old file with no computed columns gets them on the first read, after the staff columns', async t => {
+test('an old file with no computed and no D33/D34 columns gets them on the first read, after the staff columns', async t => {
   await freshFolder(t);
   const data = statusSample();
   await writeData(data);
   await editInExcel(wb => {
     const ws = wb.getWorksheet(SHEETS.customers);
-    ws.spliceColumns(columnOf(ws, 'Следващ преглед'), 3);
+    ws.spliceColumns(columnOf(ws, 'Вид'), 6);
     ws.getRow(1).getCell(9).value = 'Бележки';
     ws.getRow(2).getCell(9).value = 'бележка 1';
   });
@@ -562,7 +566,8 @@ test('an old file with no computed columns gets them on the first read, after th
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(dataFile());
   const ws = wb.getWorksheet(SHEETS.customers);
-  assert.deepEqual(ws.getRow(1).values.slice(9), ['Бележки', ...COMPUTED_HEADERS]);
+  assert.deepEqual(ws.getRow(1).values.slice(9),
+    ['Бележки', 'Вид', 'Известяване', 'Обаждане на', ...COMPUTED_HEADERS]);
   assert.equal(ws.getRow(2).getCell(9).value, 'бележка 1');
 });
 
@@ -643,4 +648,54 @@ test('two saves at the same time: both end, and the file is good', async t => {
   const data = await readData();
   assert.equal(data.customers[0].name, 'Втори');
   assert.deepEqual(data.problems, []);
+});
+
+// ─── Vehicle type and phone call (specs D33, D34) ────────────────────────────
+
+test('the vehicle type, the contact way and the call go into the file as words, and come back', async t => {
+  await freshFolder(t);
+  const data = { ...sample(), customers: [
+    customer(1, { vehicleType: 'bus', contactBy: 'call', calledAt: '2026-11-20T09:30:00' }),
+    customer(2, { vehicleType: 'jeep' }),
+  ] };
+  await writeData(data);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(dataFile());
+  const ws = wb.getWorksheet(SHEETS.customers);
+  assert.equal(ws.getRow(2).getCell(columnOf(ws, 'Вид')).value, 'Автобус');
+  assert.equal(ws.getRow(2).getCell(columnOf(ws, 'Известяване')).value, 'Обаждане');
+  assert.equal(ws.getRow(3).getCell(columnOf(ws, 'Вид')).value, 'Джип');
+  assert.equal(ws.getRow(3).getCell(columnOf(ws, 'Известяване')).value, 'SMS');
+  assert.deepEqual(withoutProblems(await readData()), data);
+});
+
+test('Excel: an empty type is a car and SMS; small letters work; an unknown word is a bad row', async t => {
+  await freshFolder(t);
+  await writeData({ ...sample(), customers: [customer(1), customer(2), customer(3)] });
+  await editInExcel(wb => {
+    const ws = wb.getWorksheet(SHEETS.customers);
+    ws.getRow(2).getCell(columnOf(ws, 'Вид')).value = null;
+    ws.getRow(2).getCell(columnOf(ws, 'Известяване')).value = null;
+    ws.getRow(3).getCell(columnOf(ws, 'Вид')).value = 'автобус';
+    ws.getRow(3).getCell(columnOf(ws, 'Известяване')).value = 'обаждане';
+    ws.getRow(4).getCell(columnOf(ws, 'Вид')).value = 'Трактор';
+  });
+  const read = await readData();
+  assert.deepEqual(read.customers.map(c => [c.id, c.vehicleType, c.contactBy]),
+    [['c001', 'car', 'sms'], ['c002', 'bus', 'call']]);
+  assert.equal(read.problems.length, 1);
+  assert.equal(read.problems[0].row, 4);
+  assert.match(read.problems[0].reason, /Вид/);
+});
+
+test('the status in the file is "Обадено" after a call', async t => {
+  await freshFolder(t);
+  const today = localDateText();
+  await writeData({ ...sample(), customers: [customer(1, {
+    lastServiceDate: addDays(today, -30), contactBy: 'call', calledAt: `${today}T09:00:00`,
+  })] });
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(dataFile());
+  const ws = wb.getWorksheet(SHEETS.customers);
+  assert.equal(ws.getRow(2).getCell(columnOf(ws, 'Статус')).value, 'Обадено');
 });

@@ -134,9 +134,9 @@
         </div>
         <div class="col">
           <button type="button" class="card border-0 shadow-sm h-100 w-100 text-start stat-warning stat-click"
-                  data-action="showCardList" data-arg="send" aria-pressed="false" title="Покажи клиентите за SMS">
+                  data-action="showCardList" data-arg="send" aria-pressed="false" title="Покажи клиентите за SMS или обаждане">
             <div class="card-body py-3 px-3">
-              <div class="text-muted text-uppercase fw-semibold mb-1 stat-label">Очакващи SMS</div>
+              <div class="text-muted text-uppercase fw-semibold mb-1 stat-label">За известяване</div>
               <div class="stat-value" id="stat-pending">—</div>
               <div class="stat-period" id="stat-pending-period"></div>
             </div>
@@ -185,7 +185,7 @@
           <option value="due">За днес</option>
           <option value="pending">Очакващи</option>
           <option value="sent">Изпратени</option>
-          <option value="send">Очакващи SMS</option>
+          <option value="send">За известяване</option>
           <option value="sentin">Изпратени SMS (период)</option>
           <option value="coming">Очаквани за преглед</option>
           <option value="expired">Просрочени (период)</option>
@@ -426,6 +426,20 @@
             <label class="form-label col-header">Адрес</label>
             <input type="text" class="form-control" id="f-address" placeholder="ул. Васил Левски 12, Пловдив" />
           </div>
+          <div class="col-12">
+            <span class="form-label col-header d-block">Вид превозно средство *</span>
+            <div class="d-flex gap-2" role="radiogroup" aria-label="Вид превозно средство">
+              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-car" value="car" autocomplete="off">
+              <label class="btn choice-btn" for="f-vt-car">
+                <img src="icons/car.svg" alt="" width="48" height="30"><span>Лек автомобил</span></label>
+              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-jeep" value="jeep" autocomplete="off">
+              <label class="btn choice-btn" for="f-vt-jeep">
+                <img src="icons/jeep.svg" alt="" width="48" height="30"><span>Джип</span></label>
+              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-bus" value="bus" autocomplete="off">
+              <label class="btn choice-btn" for="f-vt-bus">
+                <img src="icons/bus.svg" alt="" width="48" height="30"><span>Автобус</span></label>
+            </div>
+          </div>
           <div class="col-6">
             <label class="form-label col-header">Модел автомобил *</label>
             <input type="text" class="form-control" id="f-carModel" placeholder="VW Golf 7" />
@@ -437,6 +451,17 @@
           <div class="col-12">
             <label class="form-label col-header">Дата на последен преглед *</label>
             <input type="date" class="form-control" id="f-lastServiceDate" />
+          </div>
+          <div class="col-12">
+            <span class="form-label col-header d-block">Известяване *</span>
+            <div class="d-flex gap-2" role="radiogroup" aria-label="Известяване">
+              <input type="radio" class="btn-check" name="f-contactBy" id="f-cb-sms" value="sms" autocomplete="off">
+              <label class="btn choice-btn" for="f-cb-sms">
+                <i class="bi bi-chat-text fs-3"></i><span>SMS</span></label>
+              <input type="radio" class="btn-check" name="f-contactBy" id="f-cb-call" value="call" autocomplete="off">
+              <label class="btn choice-btn" for="f-cb-call">
+                <i class="bi bi-telephone fs-3"></i><span>Обаждане</span></label>
+            </div>
           </div>
         </div>
         <input type="hidden" id="f-id" />

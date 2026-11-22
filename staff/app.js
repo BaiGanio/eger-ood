@@ -5,12 +5,12 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { measureSms } from './public/sms-text.js';
-import { localDateText } from './lib/dates.js';
+import { localDateText, localDateTimeText } from './lib/dates.js';
 import { openDataFolder } from './lib/folder.js';
 import { apiGuard, securityHeaders } from './lib/guard.js';
 import { checkHolidaysInBackground, lastCheckError, runHolidayCheck } from './lib/holiday-check.js';
 import { FIRST_YEAR, LAST_YEAR, officialHolidays } from './lib/holidays.js';
-import { startNewCycle, startNewSend, withComputed } from './lib/reminders.js';
+import { callBlock, markCalled, startNewCycle, startNewSend, withComputed } from './lib/reminders.js';
 import { SendError, buildSmsText, sendReminder, smsMode } from './lib/sms.js';
 import { StoreError, generateId, readData, writeData } from './lib/store.js';
 import { dataFile } from './lib/paths.js';
@@ -21,6 +21,13 @@ import { checkCustomer, checkHolidays, checkTemplate } from './lib/validate.js';
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
 const NOT_FOUND = 'Клиентът не е намерен. Презаредете страницата.';
+
+// Why a call mark is refused (specs D34). The rules are in lib/reminders.js.
+const CALL_BLOCKS = {
+  SMS_ONLY: 'Този клиент иска SMS, не обаждане.',
+  EXPIRED: 'Срокът на прегледа е изтекъл.',
+  ALREADY_SENT: 'Този клиент вече е известен.',
+};
 
 // The next inspection date, the reminder date and the status are computed on
 // each read (specs section 4). The rules are in lib/reminders.js. The Excel
@@ -128,6 +135,23 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
   app.post('/api/customers/:id/send-sms', route(async (req, res) => {
     const result = await sendReminder(req.params.id);
     res.json({ success: true, ...result });
+  }));
+
+  // "Обадих се": the staff called the customer (specs D34). One for each
+  // cycle, as an SMS. No wait file as for an SMS (D30): a call costs nothing,
+  // so with the file open in Excel the mark is refused and the staff click again.
+  app.post('/api/customers/:id/called', route(async (req, res) => {
+    const data = await loadData();
+    const idx = data.customers.findIndex(c => c.id === req.params.id);
+    if (idx === -1) return res.status(404).json({ error: NOT_FOUND });
+    const today = localDateText();
+    const block = callBlock(data.customers[idx], today);
+    if (block) return res.status(409).json({ error: CALL_BLOCKS[block], code: block });
+
+    const updated = withComputed(markCalled(data.customers[idx], localDateTimeText()), data, today);
+    data.customers[idx] = updated;
+    await writeData(data);
+    res.json({ success: true, customer: updated });
   }));
 
   // The SMS text for one customer. It changes nothing, but it is a POST.
@@ -248,7 +272,7 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
       return res.status(err.code === 'LOCKED' ? 423 : 500).json({ error: err.message, code: err.code });
     }
     if (err instanceof SendError) {
-      const status = { NOT_FOUND: 404, EXPIRED: 409, ALREADY_SENT: 409, NO_KEYS: 503, SEND_FAILED: 502 }[err.code] || 500;
+      const status = { NOT_FOUND: 404, CALL_ONLY: 409, EXPIRED: 409, ALREADY_SENT: 409, NO_KEYS: 503, SEND_FAILED: 502 }[err.code] || 500;
       return res.status(status).json({ error: err.message, code: err.code, sentAt: err.sentAt });
     }
     if (err.type === 'entity.parse.failed') {

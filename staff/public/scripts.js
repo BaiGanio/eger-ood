@@ -3,7 +3,7 @@
 import { measureSms, fillTemplate } from './sms-text.js';
 import {
   COMING_PERIODS, OVERDUE_PERIODS, SEND_PERIODS, SENT_PERIODS,
-  inComingList, inOverdueList, inSendList, inSentList,
+  inComingList, inOverdueList, inSendList, inSentList, notifiedAt,
 } from './card-lists.js';
 import { PAGE_SIZES, clampPage, pageButtons, pageCount } from './pages.js';
 import {
@@ -32,6 +32,14 @@ const closedBanners = new Set();
 // The page of the customer table and its rows per page (pages.js). Until a reload.
 let page = 1;
 let pageSize = PAGE_SIZES[0];
+
+// The vehicle types and their icon files (specs D33). The server accepts
+// only these keys; an unknown key shows the car.
+const VEHICLES = {
+  car:  { name: 'Лек автомобил', icon: 'icons/car.svg' },
+  jeep: { name: 'Джип',          icon: 'icons/jeep.svg' },
+  bus:  { name: 'Автобус',       icon: 'icons/bus.svg' },
+};
 
 // Order of the rows: what the staff must do first is on top.
 const STATUS_ORDER = { due: 0, pending: 1, sent: 2, overdue: 3 };
@@ -116,7 +124,7 @@ async function api(method, path, body) {
 // What a button with `data-action` starts. `data-arg` is the one argument.
 const ACTIONS = {
   showView, openAddModal, openEditModal, closeModal, saveCustomer,
-  previewSms, closeSmsPreviewModal, confirmSend, deleteCustomer,
+  previewSms, closeSmsPreviewModal, confirmSend, markCalled, deleteCustomer,
   saveTemplate, showCardList, showAllCustomers, setPeriod,
   closeBanner, goToPage, changeCalMonth, toggleDay, checkHolidaysNow,
   toggleHelpMenu, openDataFolder,
@@ -486,11 +494,11 @@ function renderTable() {
 
   // Sort: the SMS of now first, then by reminder date ascending. The
   // "Очаквани за преглед" list goes by the day the customer must come.
-  // The "Изпратени SMS" list goes by the send time, the newest on top.
+  // The "Изпратени SMS" list goes by the time of the SMS or the call, the newest on top.
   filtered.sort(filterStatus === 'coming'
     ? (a, b) => a.nextServiceDate.localeCompare(b.nextServiceDate)
     : filterStatus === 'sentin'
-    ? (a, b) => b.smsSentAt.localeCompare(a.smsSentAt)
+    ? (a, b) => notifiedAt(b).localeCompare(notifiedAt(a))
     : (a, b) => (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) ||
                 a.nextReminderDate.localeCompare(b.nextReminderDate));
 
@@ -498,7 +506,8 @@ function renderTable() {
   // only look. No buttons. The last two show the day of the send in place of
   // the reminder day: before a holiday the staff send in advance, so the two
   // days differ. A row with no SMS shows "—". "Очаквани за преглед" has no
-  // reminder column. "Очакващи SMS": the staff only send, so only "Изпрати".
+  // reminder column. "За известяване": the staff only send or call, so only
+  // "Изпрати" or "Обадих се" (specs D34).
   // All other views: only edit and delete (staff, 2026-11-15).
   const sentList = filterStatus === 'sentin' || filterStatus === 'expired';
   const waitList = filterStatus === 'coming';
@@ -506,7 +515,7 @@ function renderTable() {
   const sendOnly = filterStatus === 'send';
   const cols     = 7 - (waitList ? 1 : 0) - (noAction ? 1 : 0);
   const reminderHead = document.getElementById('col-reminder');
-  reminderHead.textContent = sentList ? 'Изпратен SMS' : 'Напомняне';
+  reminderHead.textContent = sentList ? 'Известен на' : 'Напомняне';
   reminderHead.classList.toggle('d-none', waitList);
   document.getElementById('col-actions').classList.toggle('d-none', noAction);
 
@@ -524,13 +533,21 @@ function renderTable() {
   const shown = filtered.slice((page - 1) * pageSize, page * pageSize);
   tbody.innerHTML = shown.map(c => {
     const eff = c.status;
+    const byCall = c.contactBy === 'call';
+    // A call of this cycle and no SMS: the customer was told by phone.
+    const calledOnly = Boolean(c.calledAt) && !c.smsSentAt;
+    const vehicle = VEHICLES[c.vehicleType] ?? VEHICLES.car;
 
     const badge = {
       pending:  `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
                    <i class="bi bi-clock me-1"></i>Очаква</span>`,
       due:      `<span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
                    <i class="bi bi-bell me-1"></i>За днес</span>`,
-      sent:     `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle"
+      sent:     calledOnly
+        ? `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle"
+                       title="Обадено на ${formatDateTime(c.calledAt)}">
+                   <i class="bi bi-telephone-outbound me-1"></i>Обадено</span>`
+        : `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle"
                        title="Изпратен на ${formatDateTime(c.smsSentAt)}">
                    <i class="bi bi-check-circle me-1"></i>Изпратен</span>`,
       overdue:  `<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">
@@ -546,9 +563,24 @@ function renderTable() {
         (rDate === today ? ' <span class="badge bg-primary ms-1">днес</span>' : '')
       : formatDate(rDate);
 
-    // One SMS for each year, and none after the expiry date. The engine
-    // refuses these sends too (lib/reminders.js, sendBlock).
+    // One SMS or call for each cycle, and none after the expiry date. The
+    // engine refuses these too (lib/reminders.js, sendBlock, callBlock).
     const canSend = sendOnly && (eff === 'due' || eff === 'pending');
+    const sendButton = !canSend ? '' : byCall
+      ? `<button class="btn btn-success btn-sm d-flex align-items-center gap-1 text-nowrap"
+                  data-action="markCalled" data-arg="${escHtml(c.id)}">
+            <i class="bi bi-telephone"></i> Обадих се
+          </button>`
+      : `<button class="btn btn-primary btn-sm d-flex align-items-center gap-1 text-nowrap"
+                  data-action="previewSms" data-arg="${escHtml(c.id)}">
+            <i class="bi bi-send"></i> Изпрати
+          </button>`;
+    const phoneIcon = byCall
+      ? '<i class="bi bi-telephone-fill text-success me-1" title="Иска обаждане, не SMS"></i>' : '';
+    const notified = notifiedAt(c);
+    const notifiedCell = !notified ? formatDateTime(null)
+      : calledOnly ? `<i class="bi bi-telephone me-1" title="Обаждане"></i>${formatDateTime(notified)}`
+      : formatDateTime(notified);
 
     return `
     <tr>
@@ -558,22 +590,19 @@ function renderTable() {
       </td>
       <td>
         <span class="badge bg-light text-dark border">
-          <i class="bi bi-car-front me-1"></i>${escHtml(c.carModel)}
+          <img src="${vehicle.icon}" alt="${vehicle.name}" title="${vehicle.name}" class="vehicle-icon me-1">${escHtml(c.carModel)}
         </span>
         <div class="text-muted mt-1" style="font-size:11px;">${escHtml(c.carPlate)}</div>
       </td>
-      <td><code class="text-body">${escHtml(c.phone)}</code></td>
+      <td class="text-nowrap">${phoneIcon}<code class="text-body">${escHtml(c.phone)}</code></td>
       ${waitList ? '' : sentList
-        ? `<td>${formatDateTime(c.smsSentAt)}</td>`
+        ? `<td>${notifiedCell}</td>`
         : `<td><span class="${rdClass}">${rdLabel}</span></td>`}
       <td><span class="${eff === 'overdue' ? 'date-overdue' : ''}">${formatDate(c.nextServiceDate)}</span></td>
       <td>${badge}</td>
       ${noAction ? '' : `<td>
         <div class="d-flex gap-1 flex-nowrap">
-          ${canSend ? `<button class="btn btn-primary btn-sm d-flex align-items-center gap-1 text-nowrap"
-                  data-action="previewSms" data-arg="${escHtml(c.id)}">
-            <i class="bi bi-send"></i> Изпрати
-          </button>` : ''}
+          ${sendButton}
           ${sendOnly ? '' : `<button class="btn btn-outline-secondary btn-sm" data-action="openEditModal" data-arg="${escHtml(c.id)}"
                   title="Редактирай"><i class="bi bi-pencil"></i></button>
           <button class="btn btn-outline-danger btn-sm" data-action="deleteCustomer" data-arg="${escHtml(c.id)}"
@@ -637,6 +666,25 @@ async function confirmSend() {
   }
 }
 
+// ─── Phone call (specs D34) ───────────────────────────────────────────
+// The staff call the customer from their own phone, then click "Обадих се".
+// The name is read from the list, not from the button.
+async function markCalled(id) {
+  const customer = customers.find(c => c.id === id);
+  if (!customer) return;
+  if (!await ask(`Обадихте ли се на ${customer.name} (${customer.phone})?`, 'Да, обадих се', 'btn-success')) return;
+  try {
+    const data = await api('POST', `/api/customers/${encodeURIComponent(id)}/called`);
+    const idx = customers.findIndex(c => c.id === id);
+    if (idx !== -1) customers[idx] = data.customer;
+    refresh();
+    toast(`Обаждането до ${data.customer.name} е записано.`, 'success');
+  } catch (e) {
+    toast('Грешка при записа на обаждането: ' + e.message, 'danger');
+    loadCustomers();
+  }
+}
+
 // ─── Delete customer ──────────────────────────────────────────────────
 // Only the ID comes from the button. The name is read from the list, so no
 // customer text is ever part of the page's code.
@@ -663,6 +711,8 @@ function openAddModal() {
   ['name','phone','address','carModel','carPlate'].forEach(f =>
     document.getElementById('f-' + f).value = '');
   document.getElementById('f-lastServiceDate').value = '';
+  setChoice('f-vehicleType', 'car');
+  setChoice('f-contactBy', 'sms');
   limitInspectionDate();
   bsCustomerModal.show();
 }
@@ -679,11 +729,22 @@ function openEditModal(id) {
   document.getElementById('f-carModel').value        = c.carModel;
   document.getElementById('f-carPlate').value        = c.carPlate;
   document.getElementById('f-lastServiceDate').value = c.lastServiceDate;
+  setChoice('f-vehicleType', c.vehicleType || 'car');
+  setChoice('f-contactBy', c.contactBy || 'sms');
   limitInspectionDate();
   bsCustomerModal.show();
 }
 
 function closeModal() { bsCustomerModal.hide(); }
+
+// The icon buttons of the form are radio inputs with one name.
+function setChoice(name, value) {
+  document.querySelectorAll(`input[name="${name}"]`).forEach(input => { input.checked = input.value === value; });
+}
+
+function readChoice(name) {
+  return document.querySelector(`input[name="${name}"]:checked`)?.value ?? '';
+}
 
 // An inspection cannot be in the future. The server checks it too.
 function limitInspectionDate() {
@@ -706,9 +767,12 @@ async function saveCustomer() {
     carModel:        document.getElementById('f-carModel').value.trim(),
     carPlate:        document.getElementById('f-carPlate').value.trim(),
     lastServiceDate: document.getElementById('f-lastServiceDate').value,
+    vehicleType:     readChoice('f-vehicleType'),
+    contactBy:       readChoice('f-contactBy'),
   };
 
-  if (!body.name || !body.phone || !body.carModel || !body.carPlate || !body.lastServiceDate) {
+  if (!body.name || !body.phone || !body.carModel || !body.carPlate || !body.lastServiceDate ||
+      !body.vehicleType || !body.contactBy) {
     toast('Моля, попълнете всички задължителни полета', 'warning');
     return;
   }

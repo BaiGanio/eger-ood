@@ -13,7 +13,7 @@ export class SendError extends Error {
   constructor(code, message, extra = {}) {
     super(message);
     this.name = 'SendError';
-    // 'NOT_FOUND' | 'EXPIRED' | 'ALREADY_SENT' | 'NO_KEYS' | 'SEND_FAILED' | 'NOT_SAVED'
+    // 'NOT_FOUND' | 'CALL_ONLY' | 'EXPIRED' | 'ALREADY_SENT' | 'NO_KEYS' | 'SEND_FAILED' | 'NOT_SAVED'
     this.code = code;
     Object.assign(this, extra);
   }
@@ -80,11 +80,14 @@ export async function sendReminder(customerId, { now = new Date(), send = null, 
 
   const customer = withComputed(data.customers[index], data, today);
   const block = sendBlock(customer, today);
+  if (block === 'CALL_ONLY') {
+    throw new SendError('CALL_ONLY', 'Този клиент иска обаждане, не SMS.');
+  }
   if (block === 'EXPIRED') {
     throw new SendError('EXPIRED', 'Срокът на прегледа е изтекъл. Не се изпраща SMS.');
   }
   if (block === 'ALREADY_SENT') {
-    throw new SendError('ALREADY_SENT', 'На този клиент вече е изпратен SMS.', { sentAt: customer.smsSentAt });
+    throw new SendError('ALREADY_SENT', 'Този клиент вече е известен.', { sentAt: customer.smsSentAt ?? customer.calledAt });
   }
 
   if (!send && smsMode() !== 'live') {

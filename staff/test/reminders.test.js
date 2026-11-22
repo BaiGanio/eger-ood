@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  markSent, nextReminderDate, nextServiceDate, sendBlock, sentInThisCycle,
+  callBlock, markCalled, markSent, nextReminderDate, nextServiceDate, sendBlock, sentInThisCycle,
   startNewCycle, startNewSend, statusOf, withComputed,
 } from '../lib/reminders.js';
 
@@ -148,4 +148,50 @@ test('a new phone number clears the SMS mark, so one more send is possible', () 
   assert.equal(next.smsSentAt, null);
   assert.equal(next.lastServiceDate, sent.lastServiceDate);
   assert.equal(sendBlock(next, '2026-11-18'), null);
+});
+
+// ─── Vehicle type and phone call (specs D33, D34) ────────────────────────────
+
+test('a bus has 6 months to the next inspection; a car and a jeep have 1 year', () => {
+  assert.equal(nextServiceDate('2026-04-13', 'bus'), '2026-10-13');
+  assert.equal(nextServiceDate('2026-04-13', 'jeep'), '2027-04-13');
+  assert.equal(nextServiceDate('2026-04-13', 'car'), '2027-04-13');
+  // An old row with no type is a car.
+  assert.equal(nextServiceDate('2026-04-13'), '2027-04-13');
+  const bus = withComputed(customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24' }), SETTINGS, '2026-11-18');
+  assert.equal(bus.nextServiceDate, '2026-11-24');
+  assert.equal(bus.status, 'due');
+});
+
+test('withComputed gives the defaults to an old row: car, SMS, no call', () => {
+  const c = withComputed(customer(), SETTINGS, '2026-11-18');
+  assert.equal(c.vehicleType, 'car');
+  assert.equal(c.contactBy, 'sms');
+  assert.equal(c.calledAt, null);
+});
+
+test('a call of this cycle gives "sent"; a call of the old cycle does not count', () => {
+  const called = customer({ contactBy: 'call', calledAt: '2026-11-18T09:00:00' });
+  assert.equal(sentInThisCycle(called), true);
+  assert.equal(withComputed(called, SETTINGS, '2026-11-18').status, 'sent');
+  const old = customer({ contactBy: 'call', calledAt: '2025-11-24T09:00:00' });
+  assert.equal(sentInThisCycle(old), false);
+  assert.equal(withComputed(old, SETTINGS, '2026-11-18').calledAt, null);
+});
+
+test('an SMS to a call customer and a call mark for an SMS customer are refused', () => {
+  const caller = customer({ contactBy: 'call' });
+  assert.equal(sendBlock(caller, '2026-11-18'), 'CALL_ONLY');
+  assert.equal(callBlock(caller, '2026-11-18'), null);
+  assert.equal(callBlock(customer(), '2026-11-18'), 'SMS_ONLY');
+  assert.equal(callBlock(markCalled(caller, '2026-11-18T09:00:00'), '2026-11-19'), 'ALREADY_SENT');
+  assert.equal(callBlock(caller, '2026-11-25'), 'EXPIRED');
+  // The SMS of this cycle counts for a customer who now wants a call.
+  assert.equal(callBlock({ ...caller, smsSentAt: '2026-11-17T10:00:00' }, '2026-11-18'), 'ALREADY_SENT');
+});
+
+test('a new inspection date and a new phone clear the call mark', () => {
+  const called = customer({ contactBy: 'call', calledAt: '2026-11-18T09:00:00' });
+  assert.equal(startNewCycle(called, '2026-11-20').calledAt, null);
+  assert.equal(startNewSend(called).calledAt, null);
 });

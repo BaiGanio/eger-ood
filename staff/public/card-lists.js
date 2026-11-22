@@ -1,4 +1,4 @@
-// The lists behind the cards "Очакващи SMS", "Изпратени SMS",
+// The lists behind the cards "За известяване", "Изпратени SMS",
 // "Очаквани за преглед" and "Просрочени" (specs D22).
 // Shared by the browser and the tests.
 //
@@ -7,7 +7,7 @@
 // 2026-11-15). A period is a number of calendar days: "1 месец" = 30.
 // All dates are "YYYY-MM-DD" text, so a text compare is a date compare.
 
-/** "Очакващи SMS": days after today. 0 = today only. */
+/** "За известяване" (SMS or call, specs D34): days after today. 0 = today only. */
 export const SEND_PERIODS = [0, 7, 10, 30];
 
 /** "Изпратени SMS": days before today. 0 = today only. */
@@ -30,13 +30,19 @@ export function inSendList(customer, untilDate) {
   return customer.status === 'pending' && customer.nextReminderDate <= untilDate;
 }
 
+/** When the customer was told in this cycle: the SMS or the call (specs D34). Or null. */
+export function notifiedAt(customer) {
+  return customer.smsSentAt || customer.calledAt || null;
+}
+
 /**
- * The customers who got the SMS on `sinceDate` or later. The status does
- * not count: an SMS that went out stays sent, also when the customer is
- * now "Просрочен". The engine gives `smsSentAt` only for the present cycle.
+ * The customers who got the SMS or the call on `sinceDate` or later. The
+ * status does not count: a customer who was told stays told, also when he
+ * is now "Просрочен". The engine gives the marks only for the present cycle.
  */
 export function inSentList(customer, sinceDate) {
-  return Boolean(customer.smsSentAt) && customer.smsSentAt.slice(0, 10) >= sinceDate;
+  const at = notifiedAt(customer);
+  return Boolean(at) && at.slice(0, 10) >= sinceDate;
 }
 
 /**

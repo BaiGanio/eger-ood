@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  addDays, addYears, excelDateTimeToText, excelDateToText, isDateText, isDayOff,
+  addDays, addMonths, addYears, excelDateTimeToText, excelDateToText, isDateText, isDayOff,
   localDateText, localDateTimeText, momentToExcelDateTime, textToExcelDate,
   toDateText, weekday, workDayOnOrBefore,
 } from '../lib/dates.js';
@@ -96,4 +96,13 @@ test('workDayOnOrBefore moves earlier, never later', () => {
 
 test('workDayOnOrBefore does not hang when all days are days off', () => {
   assert.equal(workDayOnOrBefore('2026-11-17', [0, 1, 2, 3, 4, 5, 6], []), '2026-11-17');
+});
+
+test('addMonths: a day that the month does not have gives its last day', () => {
+  assert.equal(addMonths('2026-04-13', 6), '2026-10-13');
+  assert.equal(addMonths('2026-08-31', 6), '2027-02-28');
+  assert.equal(addMonths('2027-08-31', 6), '2028-02-29');
+  assert.equal(addMonths('2026-11-30', 3), '2027-02-28');
+  assert.equal(addMonths('2026-03-15', -6), '2025-09-15');
+  assert.equal(addMonths('2024-02-29', 12), addYears('2024-02-29', 1));
 });

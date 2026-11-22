@@ -26,7 +26,7 @@ test('fields that are not on the list are ignored', () => {
   const { value } = checkCustomer(
     good({ id: 'x', smsSentAt: '2000-01-01', disabled: true, status: 'sent' }), { today: TODAY });
   assert.deepEqual(Object.keys(value).sort(),
-    ['address', 'carModel', 'carPlate', 'lastServiceDate', 'name', 'phone']);
+    ['address', 'carModel', 'carPlate', 'contactBy', 'lastServiceDate', 'name', 'phone', 'vehicleType']);
 });
 
 test('a bad phone gives a Bulgarian message', () => {
@@ -121,4 +121,20 @@ test('checkCustomer: a plate of a saved customer is refused', () => {
   // The same row in edit keeps its plate.
   const own = checkCustomer(good(), { existing: { id: 'c001', ...good() }, today: TODAY, customers });
   assert.equal(own.error, undefined);
+});
+
+test('vehicle type and contact way: the list only; a new customer gets car and SMS', () => {
+  const fresh = checkCustomer(good(), { today: TODAY });
+  assert.equal(fresh.value.vehicleType, 'car');
+  assert.equal(fresh.value.contactBy, 'sms');
+  const bus = checkCustomer(good({ vehicleType: 'bus', contactBy: 'call' }), { today: TODAY });
+  assert.equal(bus.value.vehicleType, 'bus');
+  assert.equal(bus.value.contactBy, 'call');
+  assert.ok(checkCustomer(good({ vehicleType: 'tractor' }), { today: TODAY }).error);
+  assert.ok(checkCustomer(good({ contactBy: 'mail' }), { today: TODAY }).error);
+  // An edit with no such fields keeps the saved values.
+  const existing = { id: 'c1', ...good(), vehicleType: 'jeep', contactBy: 'call' };
+  const edit = checkCustomer({ name: 'New' }, { existing, today: TODAY });
+  assert.equal(edit.value.vehicleType, 'jeep');
+  assert.equal(edit.value.contactBy, 'call');
 });

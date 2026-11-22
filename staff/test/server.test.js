@@ -9,7 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createApp } from '../app.js';
 import { refusalOf } from '../lib/guard.js';
-import { addDays, addYears, localDateText } from '../lib/dates.js';
+import { addDays, addMonths, addYears, localDateText } from '../lib/dates.js';
 import { readData, writeData } from '../lib/store.js';
 
 // A last inspection of 10 days ago: the expiry date is far in the future.
@@ -423,4 +423,53 @@ test('"open folder" that fails gets a Bulgarian message', async t => {
   const open = await call('POST', '/api/data-file/open-folder', { body: {} });
   assert.equal(open.status, 500);
   assert.match(open.json.error, /Папката не може да се отвори/);
+});
+
+// ─── Vehicle type and phone call (specs D33, D34) ────────────────────────────
+
+test('"Обадих се" saves the call of a call customer one time', async t => {
+  const { call } = await start(t);
+  const data = await readData();
+  data.customers[0] = { ...data.customers[0], lastServiceDate: recentDay(), smsSentAt: null, contactBy: 'call' };
+  await writeData(data);
+
+  const res = await call('POST', '/api/customers/c001/called', { body: {} });
+  assert.equal(res.status, 200);
+  assert.equal(res.json.customer.status, 'sent');
+  assert.ok(res.json.customer.calledAt.startsWith(localDateText()));
+  assert.equal((await readData()).customers[0].calledAt, res.json.customer.calledAt);
+
+  const again = await call('POST', '/api/customers/c001/called', { body: {} });
+  assert.equal(again.status, 409);
+  assert.equal(again.json.code, 'ALREADY_SENT');
+});
+
+test('"Обадих се" for an SMS customer gets 409, and nothing is saved', async t => {
+  const { call } = await start(t);
+  const data = await readData();
+  data.customers[0] = { ...data.customers[0], lastServiceDate: recentDay(), smsSentAt: null };
+  await writeData(data);
+  const res = await call('POST', '/api/customers/c001/called', { body: {} });
+  assert.equal(res.status, 409);
+  assert.equal(res.json.code, 'SMS_ONLY');
+  assert.equal((await readData()).customers[0].calledAt, null);
+  assert.equal((await call('POST', '/api/customers/nobody/called', { body: {} })).status, 404);
+});
+
+test('POST saves the vehicle type and the contact way; a bus gets 6 months', async t => {
+  const { call } = await start(t);
+  const today = localDateText();
+  const res = await call('POST', '/api/customers', { body: {
+    name: 'Bus Client', phone: '+359880000009', carModel: 'Setra', carPlate: 'PB0009TT',
+    lastServiceDate: today, vehicleType: 'bus', contactBy: 'call',
+  } });
+  assert.equal(res.status, 201);
+  assert.equal(res.json.vehicleType, 'bus');
+  assert.equal(res.json.contactBy, 'call');
+  assert.equal(res.json.nextServiceDate, addMonths(today, 6));
+  const bad = await call('POST', '/api/customers', { body: {
+    name: 'Tractor', phone: '+359880000008', carModel: 'MTZ', carPlate: 'PB0008TT',
+    lastServiceDate: today, vehicleType: 'tractor',
+  } });
+  assert.equal(bad.status, 400);
 });
