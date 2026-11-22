@@ -404,7 +404,7 @@
 
 <!-- ══ МОДАЛ — Добавяне / редактиране ═════════════════════════════ -->
 <div class="modal fade" id="customer-modal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
         <h5 class="modal-title fw-bold" id="modal-title" style="font-family:'Syne',sans-serif;">
@@ -414,53 +414,55 @@
       </div>
       <div class="modal-body">
         <div class="row g-3">
-          <div class="col-6">
-            <label class="form-label col-header">Пълно име *</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-name">Пълно име *</label>
             <input type="text" class="form-control" id="f-name" placeholder="Иван Петров" />
           </div>
-          <div class="col-6">
-            <label class="form-label col-header">Телефон (E.164) *</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-phone">Телефон (E.164) *</label>
             <input type="text" class="form-control" id="f-phone" placeholder="+359881234567" />
           </div>
-          <div class="col-12">
-            <label class="form-label col-header">Адрес</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-address">Адрес</label>
             <input type="text" class="form-control" id="f-address" placeholder="ул. Васил Левски 12, Пловдив" />
           </div>
           <div class="col-12">
             <span class="form-label col-header d-block">Вид превозно средство *</span>
-            <div class="d-flex gap-2" role="radiogroup" aria-label="Вид превозно средство">
-              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-car" value="car" autocomplete="off">
-              <label class="btn choice-btn" for="f-vt-car">
-                <img src="icons/car.svg" alt="" width="48" height="30"><span>Лек автомобил</span></label>
-              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-jeep" value="jeep" autocomplete="off">
-              <label class="btn choice-btn" for="f-vt-jeep">
-                <img src="icons/jeep.svg" alt="" width="48" height="30"><span>Джип</span></label>
-              <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-bus" value="bus" autocomplete="off">
-              <label class="btn choice-btn" for="f-vt-bus">
-                <img src="icons/bus.svg" alt="" width="48" height="30"><span>Автобус</span></label>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="d-flex flex-wrap gap-2" role="radiogroup" aria-label="Вид превозно средство">
+                <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-car" value="car" autocomplete="off">
+                <label class="btn choice-btn" for="f-vt-car"><img src="icons/car.svg" alt="" width="32" height="20">Лек автомобил</label>
+                <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-jeep" value="jeep" autocomplete="off">
+                <label class="btn choice-btn" for="f-vt-jeep"><img src="icons/jeep.svg" alt="" width="32" height="20">Джип</label>
+                <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-bus" value="bus" autocomplete="off">
+                <label class="btn choice-btn" for="f-vt-bus"><img src="icons/bus.svg" alt="" width="32" height="20">Автобус</label>
+                <input type="radio" class="btn-check" name="f-vehicleType" id="f-vt-electric" value="electric" autocomplete="off">
+                <label class="btn choice-btn" for="f-vt-electric"><img src="icons/electric.svg" alt="" width="32" height="20">Електромобил</label>
+              </div>
+              <div class="vr mx-1 d-none d-md-block"></div>
+              <input type="checkbox" class="btn-check" id="f-isNew" autocomplete="off">
+              <label class="btn choice-btn" for="f-isNew" title="Нов автомобил"><i class="bi bi-star when-off"></i><i class="bi bi-star-fill when-on"></i>Нов</label>
             </div>
           </div>
-          <div class="col-6">
-            <label class="form-label col-header">Модел автомобил *</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-carModel">Модел автомобил *</label>
             <input type="text" class="form-control" id="f-carModel" placeholder="VW Golf 7" />
           </div>
-          <div class="col-6">
-            <label class="form-label col-header">Регистрационен номер *</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-carPlate">Рег. номер *</label>
             <input type="text" class="form-control" id="f-carPlate" placeholder="PB1234AB" />
           </div>
-          <div class="col-12">
-            <label class="form-label col-header">Дата на последен преглед *</label>
+          <div class="col-md-4">
+            <label class="form-label col-header" for="f-lastServiceDate">Последен преглед *</label>
             <input type="date" class="form-control" id="f-lastServiceDate" />
           </div>
-          <div class="col-12">
-            <span class="form-label col-header d-block">Известяване *</span>
+          <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+            <span class="form-label col-header mb-0 me-2">Известяване *</span>
             <div class="d-flex gap-2" role="radiogroup" aria-label="Известяване">
               <input type="radio" class="btn-check" name="f-contactBy" id="f-cb-sms" value="sms" autocomplete="off">
-              <label class="btn choice-btn" for="f-cb-sms">
-                <i class="bi bi-chat-text fs-3"></i><span>SMS</span></label>
+              <label class="btn choice-btn" for="f-cb-sms"><i class="bi bi-chat-text"></i>SMS</label>
               <input type="radio" class="btn-check" name="f-contactBy" id="f-cb-call" value="call" autocomplete="off">
-              <label class="btn choice-btn" for="f-cb-call">
-                <i class="bi bi-telephone fs-3"></i><span>Обаждане</span></label>
+              <label class="btn choice-btn" for="f-cb-call"><i class="bi bi-telephone"></i>Обаждане</label>
             </div>
           </div>
         </div>

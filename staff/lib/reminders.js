@@ -13,7 +13,8 @@ export const REMINDER_DAYS_BEFORE = 7;
 
 // Months to the next inspection, by vehicle type (specs D33). The keys are
 // the only vehicle types. No tractor: the service does not work on them.
-export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6 };
+// Electric: 12 until the staff give the rule (specs O8).
+export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12 };
 export const DEFAULT_VEHICLE = 'car';
 
 // How the staff tell the customer (specs D34).
@@ -85,6 +86,8 @@ export function withComputed(customer, settings, today) {
     ...customer,
     vehicleType: customer.vehicleType ?? DEFAULT_VEHICLE,
     contactBy: customer.contactBy ?? DEFAULT_CONTACT,
+    // "Нов" has no effect yet: the 3-year rule of a new car comes later (specs D33).
+    isNew: customer.isNew ?? false,
     smsSentAt: inThisCycle(customer.smsSentAt, customer) ? customer.smsSentAt : null,
     calledAt: inThisCycle(customer.calledAt, customer) ? customer.calledAt : null,
     nextServiceDate: serviceDate,

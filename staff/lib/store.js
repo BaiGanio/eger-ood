@@ -62,6 +62,7 @@ const CUSTOMER_COLUMNS = [
   // Specs D33, D34. `optional`: an old file has none of them; the app adds
   // them at the end, and an empty cell is the default.
   { field: 'vehicleType',     header: 'Вид',              width: 16, optional: true },
+  { field: 'isNew',           header: 'Нов',              width: 8,  optional: true },
   { field: 'contactBy',       header: 'Известяване',      width: 14, optional: true },
   { field: 'calledAt',        header: 'Обаждане на',      width: 20, numFmt: 'dd.mm.yyyy hh:mm', appOnly: true, optional: true },
   // Computed (specs D31): a copy of what the dashboard shows. The file can
@@ -77,7 +78,9 @@ const COMPUTED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed);
 const ADDED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed || c.optional);
 
 // The words of the Excel file for the fixed values (specs D33, D34).
-export const VEHICLE_NAMES = { car: 'Лек автомобил', jeep: 'Джип', bus: 'Автобус' };
+export const VEHICLE_NAMES = { car: 'Лек автомобил', jeep: 'Джип', bus: 'Автобус', electric: 'Електромобил' };
+// "Нов": "Да" or an empty cell. "Не" is read too, because the staff may type it.
+const NEW_NAMES = { true: 'Да', false: 'Не' };
 export const CONTACT_NAMES = { sms: 'SMS', call: 'Обаждане' };
 
 // The same words as the status badges of the dashboard.
@@ -308,6 +311,7 @@ function readCustomerRow(row, cols) {
     smsSentAt: null,
     vehicleType: readChoice(text('vehicleType'), VEHICLE_NAMES, DEFAULT_VEHICLE),
     contactBy: readChoice(text('contactBy'), CONTACT_NAMES, DEFAULT_CONTACT),
+    isNew: readChoice(text('isNew'), NEW_NAMES, 'false'),
     calledAt: null,
   };
 
@@ -317,6 +321,8 @@ function readCustomerRow(row, cols) {
   if (!customer.carModel) reasons.push('липсва автомобил');
   if (!customer.carPlate) reasons.push('липсва рег. номер');
   if (!customer.vehicleType) reasons.push(`„Вид“ трябва да е ${Object.values(VEHICLE_NAMES).map(n => `„${n}“`).join(', ')} или празно`);
+  if (customer.isNew === null) reasons.push('„Нов“ трябва да е „Да“, „Не“ или празно');
+  else customer.isNew = customer.isNew === 'true';
   if (!customer.contactBy) reasons.push(`„Известяване“ трябва да е ${Object.values(CONTACT_NAMES).map(n => `„${n}“`).join(', ')} или празно`);
 
   const lastCell = row.getCell(cols.lastServiceDate);
@@ -600,6 +606,7 @@ function writeCustomerRow(ws, cols, rowNumber, customer) {
   set('smsSentAt', customer.smsSentAt ? momentToExcelDateTime(customer.smsSentAt) : null, fmt('smsSentAt'));
   set('vehicleType', VEHICLE_NAMES[customer.vehicleType ?? DEFAULT_VEHICLE]);
   set('contactBy', CONTACT_NAMES[customer.contactBy ?? DEFAULT_CONTACT]);
+  set('isNew', customer.isNew ? NEW_NAMES.true : null);
   set('calledAt', customer.calledAt ? momentToExcelDateTime(customer.calledAt) : null, fmt('calledAt'));
   row.getCell(cols.calledAt).fill = GREY;
 }

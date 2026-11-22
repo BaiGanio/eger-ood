@@ -73,6 +73,11 @@ export function checkCustomer(body, { existing = null, today, customers = [] }) 
     value[field] = given;
   }
 
+  // "Нов" (specs D33): yes or no.
+  const isNew = Object.hasOwn(body, 'isNew') ? body.isNew : existing?.isNew ?? false;
+  if (typeof isNew !== 'boolean') return { error: 'Невалидна заявка.' };
+  value.isNew = isNew;
+
   // The same clean-up as for a row that comes from the Excel file.
   value.phone = value.phone.replace(/[\s-]/g, '');
   value.carPlate = normalizePlate(value.carPlate);

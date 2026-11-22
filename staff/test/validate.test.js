@@ -26,7 +26,7 @@ test('fields that are not on the list are ignored', () => {
   const { value } = checkCustomer(
     good({ id: 'x', smsSentAt: '2000-01-01', disabled: true, status: 'sent' }), { today: TODAY });
   assert.deepEqual(Object.keys(value).sort(),
-    ['address', 'carModel', 'carPlate', 'contactBy', 'lastServiceDate', 'name', 'phone', 'vehicleType']);
+    ['address', 'carModel', 'carPlate', 'contactBy', 'isNew', 'lastServiceDate', 'name', 'phone', 'vehicleType']);
 });
 
 test('a bad phone gives a Bulgarian message', () => {
@@ -132,6 +132,10 @@ test('vehicle type and contact way: the list only; a new customer gets car and S
   assert.equal(bus.value.contactBy, 'call');
   assert.ok(checkCustomer(good({ vehicleType: 'tractor' }), { today: TODAY }).error);
   assert.ok(checkCustomer(good({ contactBy: 'mail' }), { today: TODAY }).error);
+  assert.equal(checkCustomer(good({ vehicleType: 'electric' }), { today: TODAY }).value.vehicleType, 'electric');
+  assert.equal(fresh.value.isNew, false);
+  assert.equal(checkCustomer(good({ isNew: true }), { today: TODAY }).value.isNew, true);
+  assert.ok(checkCustomer(good({ isNew: 'да' }), { today: TODAY }).error);
   // An edit with no such fields keeps the saved values.
   const existing = { id: 'c1', ...good(), vehicleType: 'jeep', contactBy: 'call' };
   const edit = checkCustomer({ name: 'New' }, { existing, today: TODAY });

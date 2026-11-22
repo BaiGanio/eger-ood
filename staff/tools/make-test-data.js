@@ -92,6 +92,9 @@ const customers = [
   { ...base, id: 'c092', name: 'Тест Обадено', phone: '+359880000092', contactBy: 'call',
     calledAt: `${today}T09:30:00`,
     carModel: 'Toyota Auris', carPlate: 'PB0092TT', lastServiceDate: inspectedFor(addDays(today, 4)) },
+  // 93: a new electric car ("Нов" has no effect on the dates yet).
+  { ...base, id: 'c093', name: 'Тест Електромобил', phone: '+359880000093', vehicleType: 'electric', isNew: true,
+    carModel: 'Tesla Model 3', carPlate: 'PB0093TT', lastServiceDate: inspectedFor(addDays(today, 50)) },
 
   ...manyCustomers(),
 ];

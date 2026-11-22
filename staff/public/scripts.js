@@ -39,6 +39,7 @@ const VEHICLES = {
   car:  { name: 'Лек автомобил', icon: 'icons/car.svg' },
   jeep: { name: 'Джип',          icon: 'icons/jeep.svg' },
   bus:  { name: 'Автобус',       icon: 'icons/bus.svg' },
+  electric: { name: 'Електромобил', icon: 'icons/electric.svg' },
 };
 
 // Order of the rows: what the staff must do first is on top.
@@ -590,7 +591,8 @@ function renderTable() {
       </td>
       <td>
         <span class="badge bg-light text-dark border">
-          <img src="${vehicle.icon}" alt="${vehicle.name}" title="${vehicle.name}" class="vehicle-icon me-1">${escHtml(c.carModel)}
+          <img src="${vehicle.icon}" alt="${vehicle.name}" title="${vehicle.name}" class="vehicle-icon me-1">${escHtml(c.carModel)}${c.isNew
+            ? ' <span class="badge bg-info-subtle text-info-emphasis ms-1" title="Нов автомобил">Нов</span>' : ''}
         </span>
         <div class="text-muted mt-1" style="font-size:11px;">${escHtml(c.carPlate)}</div>
       </td>
@@ -713,6 +715,7 @@ function openAddModal() {
   document.getElementById('f-lastServiceDate').value = '';
   setChoice('f-vehicleType', 'car');
   setChoice('f-contactBy', 'sms');
+  document.getElementById('f-isNew').checked = false;
   limitInspectionDate();
   bsCustomerModal.show();
 }
@@ -731,6 +734,7 @@ function openEditModal(id) {
   document.getElementById('f-lastServiceDate').value = c.lastServiceDate;
   setChoice('f-vehicleType', c.vehicleType || 'car');
   setChoice('f-contactBy', c.contactBy || 'sms');
+  document.getElementById('f-isNew').checked = Boolean(c.isNew);
   limitInspectionDate();
   bsCustomerModal.show();
 }
@@ -769,6 +773,7 @@ async function saveCustomer() {
     lastServiceDate: document.getElementById('f-lastServiceDate').value,
     vehicleType:     readChoice('f-vehicleType'),
     contactBy:       readChoice('f-contactBy'),
+    isNew:           document.getElementById('f-isNew').checked,
   };
 
   if (!body.name || !body.phone || !body.carModel || !body.carPlate || !body.lastServiceDate ||

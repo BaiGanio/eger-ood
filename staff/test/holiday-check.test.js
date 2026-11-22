@@ -24,7 +24,7 @@ async function freshFolder(t) {
 const customer = {
   id: 'c001', name: 'Test', phone: '+359880000001', address: '', carModel: 'Car',
   carPlate: 'PB0001TT', lastServiceDate: '2026-01-15', smsSentAt: null,
-  vehicleType: 'car', contactBy: 'sms', calledAt: null,
+  vehicleType: 'car', isNew: false, contactBy: 'sms', calledAt: null,
 };
 
 /** A fake API: the days for each year, as Nager.Date sends them. */

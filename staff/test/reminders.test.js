@@ -156,6 +156,8 @@ test('a bus has 6 months to the next inspection; a car and a jeep have 1 year', 
   assert.equal(nextServiceDate('2026-04-13', 'bus'), '2026-10-13');
   assert.equal(nextServiceDate('2026-04-13', 'jeep'), '2027-04-13');
   assert.equal(nextServiceDate('2026-04-13', 'car'), '2027-04-13');
+  // Electric: 1 year until the staff give the rule (specs O8).
+  assert.equal(nextServiceDate('2026-04-13', 'electric'), '2027-04-13');
   // An old row with no type is a car.
   assert.equal(nextServiceDate('2026-04-13'), '2027-04-13');
   const bus = withComputed(customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24' }), SETTINGS, '2026-11-18');
