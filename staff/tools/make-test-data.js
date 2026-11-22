@@ -85,9 +85,9 @@ const customers = [
   // 90: a bus, due today; its inspection was 6 months before the expiry.
   { ...base, id: 'c090', name: 'Тест Автобус', phone: '+359880000090', vehicleType: 'bus',
     carModel: 'Setra S 415', carPlate: 'PB0090TT', lastServiceDate: addMonths(addDays(today, 7), -6) },
-  // 91: a jeep whose owner wants a call, due today: "Обадих се" in "За известяване".
-  { ...base, id: 'c091', name: 'Тест Обаждане', phone: '+359880000091', vehicleType: 'jeep', contactBy: 'call',
-    carModel: 'Jeep Wrangler', carPlate: 'PB0091TT', lastServiceDate: inspectedFor(addDays(today, 5)) },
+  // 91: a car whose owner wants a call, due today: "Обадих се" in "За известяване".
+  { ...base, id: 'c091', name: 'Тест Обаждане', phone: '+359880000091', contactBy: 'call',
+    carModel: 'Suzuki Vitara', carPlate: 'PB0091TT', lastServiceDate: inspectedFor(addDays(today, 5)) },
   // 92: a call customer who was called today: status "Обадено".
   { ...base, id: 'c092', name: 'Тест Обадено', phone: '+359880000092', contactBy: 'call',
     calledAt: `${today}T09:30:00`,
@@ -101,6 +101,9 @@ const customers = [
 
 /**
  * 50 more customers (c014–c063), so a list has the size of a real month.
+ * They have the data of chapter 19 too (specs D33, D34): about 1 in 6 is a
+ * bus (6-month cycle), 1 in 6 an electric car, 1 in 6 a jeep, 1 in 9 is "Нов", and about
+ * 1 in 4 wants a call. A call customer who was told has a call mark, not an SMS.
  * Most of them are "Очаква" with a reminder in the next 1 to 35 days: the
  * staff send in advance before a holiday and filter by 7, 10 and 30 days.
  * The "Просрочен" ones spread over the periods of their card.
@@ -116,6 +119,12 @@ function manyCustomers() {
   const CARS = ['VW Passat', 'Opel Corsa', 'BMW 320d', 'Audi A4', 'Toyota Corolla', 'Kia Ceed',
     'Hyundai i30', 'Skoda Fabia', 'Renault Megane', 'Citroen C3', 'Mazda 3', 'Nissan Qashqai',
     'Suzuki Vitara', 'Dacia Duster', 'Ford Fiesta', 'Volvo V60'];
+  const BUSES = ['Setra S 515 HD', 'Mercedes-Benz Tourismo', 'Iveco Crossway', 'MAN Lion\'s Coach',
+    'Isuzu Turquoise', 'Otokar Navigo'];
+  const JEEPS = ['Jeep Wrangler', 'Toyota Land Cruiser', 'Suzuki Jimny', 'Land Rover Defender',
+    'Mitsubishi Pajero', 'Lada Niva'];
+  const ELECTRIC = ['Tesla Model 3', 'Nissan Leaf', 'VW ID.3', 'Renault Zoe', 'Hyundai Kona Electric',
+    'BYD Atto 3'];
   const PREFIX = ['PB', 'PB', 'PB', 'CB', 'PA', 'C', 'A', 'EH'];
 
   // Days from today to the expiry date, one entry per customer, by group.
@@ -147,15 +156,26 @@ function manyCustomers() {
     // Bulgarian family names take "-а" for a woman.
     const last = LAST[(i * 7) % LAST.length] + (female ? 'а' : '');
     const num = String(n).padStart(4, '0');
+    const vehicleType = ['car', 'electric', 'car', 'bus', 'car', 'jeep'][i % 6];
+    const contactBy = i % 4 === 2 ? 'call' : 'sms';
+    const expiry = addDays(today, days);
+    const toldAt = sentDaysAgo !== undefined
+      ? `${addDays(today, -sentDaysAgo)}T10:${String(10 + i).slice(-2)}:00` : null;
+    const models = { car: CARS, jeep: JEEPS, bus: BUSES, electric: ELECTRIC }[vehicleType];
     return {
       ...base,
       id: `c${String(n).padStart(3, '0')}`,
       name: `${first} ${last}`,
       phone: `+3598800${String(n).padStart(5, '0')}`,
-      carModel: CARS[(i * 5) % CARS.length],
+      carModel: models[(i * 5) % models.length],
       carPlate: `${PREFIX[i % PREFIX.length]}${num}${'ABEHKMTX'[i % 8]}${'ABEHKMTX'[(i * 3) % 8]}`,
-      lastServiceDate: inspectedFor(addDays(today, days)),
-      smsSentAt: sentDaysAgo !== undefined ? `${addDays(today, -sentDaysAgo)}T10:${String(10 + i).slice(-2)}:00` : null,
+      vehicleType,
+      isNew: i % 9 === 4,
+      contactBy,
+      // A bus has 6 months between inspections (specs D33).
+      lastServiceDate: vehicleType === 'bus' ? addMonths(expiry, -6) : inspectedFor(expiry),
+      smsSentAt: contactBy === 'sms' ? toldAt : null,
+      calledAt: contactBy === 'call' ? toldAt : null,
     };
   });
 }

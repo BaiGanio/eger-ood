@@ -13,7 +13,8 @@ export const REMINDER_DAYS_BEFORE = 7;
 
 // Months to the next inspection, by vehicle type (specs D33). The keys are
 // the only vehicle types. No tractor: the service does not work on them.
-// Electric: 12 until the staff give the rule (specs O8).
+// Electric: 12 until the staff give the rule (specs O8). Jeep: kept until
+// the staff confirm it (specs O9).
 export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12 };
 export const DEFAULT_VEHICLE = 'car';
 

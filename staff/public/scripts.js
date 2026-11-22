@@ -33,13 +33,15 @@ const closedBanners = new Set();
 let page = 1;
 let pageSize = PAGE_SIZES[0];
 
-// The vehicle types and their icon files (specs D33). The server accepts
-// only these keys; an unknown key shows the car.
+// The vehicle types, their Bootstrap icons and colour class (specs D33;
+// the colours are in style.css). The server accepts only these keys; an
+// unknown key shows the car.
 const VEHICLES = {
-  car:  { name: 'Лек автомобил', icon: 'icons/car.svg' },
-  jeep: { name: 'Джип',          icon: 'icons/jeep.svg' },
-  bus:  { name: 'Автобус',       icon: 'icons/bus.svg' },
-  electric: { name: 'Електромобил', icon: 'icons/electric.svg' },
+  car:      { name: 'Лек автомобил', icon: 'bi-car-front-fill' },
+  // Bootstrap Icons has no jeep: the boxy truck front is the nearest.
+  jeep:     { name: 'Джип',          icon: 'bi-truck-front-fill' },
+  bus:      { name: 'Автобус',       icon: 'bi-bus-front-fill' },
+  electric: { name: 'Електромобил',  icon: 'bi-ev-front-fill' },
 };
 
 // Order of the rows: what the staff must do first is on top.
@@ -537,7 +539,8 @@ function renderTable() {
     const byCall = c.contactBy === 'call';
     // A call of this cycle and no SMS: the customer was told by phone.
     const calledOnly = Boolean(c.calledAt) && !c.smsSentAt;
-    const vehicle = VEHICLES[c.vehicleType] ?? VEHICLES.car;
+    const vehicleKey = Object.hasOwn(VEHICLES, c.vehicleType) ? c.vehicleType : 'car';
+    const vehicle = VEHICLES[vehicleKey];
 
     const badge = {
       pending:  `<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
@@ -590,11 +593,15 @@ function renderTable() {
         <div class="text-muted" style="font-size:11px;">${escHtml(c.address || '—')}</div>
       </td>
       <td>
-        <span class="badge bg-light text-dark border">
-          <img src="${vehicle.icon}" alt="${vehicle.name}" title="${vehicle.name}" class="vehicle-icon me-1">${escHtml(c.carModel)}${c.isNew
-            ? ' <span class="badge bg-info-subtle text-info-emphasis ms-1" title="Нов автомобил">Нов</span>' : ''}
-        </span>
-        <div class="text-muted mt-1" style="font-size:11px;">${escHtml(c.carPlate)}</div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="vt-chip vt-${vehicleKey}" title="${vehicle.name}" aria-label="${vehicle.name}">
+            <i class="bi ${vehicle.icon}"></i></span>
+          <div>
+            <div class="fw-semibold" style="font-size:13px;">${escHtml(c.carModel)}${c.isNew
+              ? ' <span class="badge bg-info-subtle text-info-emphasis ms-1" title="Нов автомобил">Нов</span>' : ''}</div>
+            <div class="text-muted" style="font-size:11px;">${escHtml(c.carPlate)}</div>
+          </div>
+        </div>
       </td>
       <td class="text-nowrap">${phoneIcon}<code class="text-body">${escHtml(c.phone)}</code></td>
       ${waitList ? '' : sentList

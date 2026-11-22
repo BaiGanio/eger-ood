@@ -159,5 +159,19 @@ body.sidebar-closed .help-menu { display: none !important; }
 }
 .choice-btn .when-on, .btn-check:checked + .choice-btn .when-off { display: none; }
 .btn-check:checked + .choice-btn .when-on { display: inline; }
+/* One colour for each vehicle type: in the form and in the table chip (specs D33). */
+.vt-car      { --vt: #0d6efd; }
+.vt-jeep     { --vt: #198754; }
+.vt-bus      { --vt: #e8590c; }
+.vt-electric { --vt: #0aa2c0; }
+.choice-btn .vt-icon { font-size: 20px; line-height: 1; color: var(--vt); }
+.btn-check:checked + .choice-btn[class*="vt-"] {
+  border-color: var(--vt); color: var(--bs-body-color);
+  background: color-mix(in srgb, var(--vt) 12%, #fff); box-shadow: inset 0 0 0 1px var(--vt);
+}
+.vt-chip {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--vt); color: #fff; font-size: 16px;
+}
 .btn-check:focus-visible + .choice-btn { box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }
-.vehicle-icon { width: 24px; height: 15px; vertical-align: -2px; }

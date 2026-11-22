@@ -137,8 +137,9 @@ test('vehicle type and contact way: the list only; a new customer gets car and S
   assert.equal(checkCustomer(good({ isNew: true }), { today: TODAY }).value.isNew, true);
   assert.ok(checkCustomer(good({ isNew: 'да' }), { today: TODAY }).error);
   // An edit with no such fields keeps the saved values.
-  const existing = { id: 'c1', ...good(), vehicleType: 'jeep', contactBy: 'call' };
+  const existing = { id: 'c1', ...good(), vehicleType: 'bus', contactBy: 'call' };
   const edit = checkCustomer({ name: 'New' }, { existing, today: TODAY });
-  assert.equal(edit.value.vehicleType, 'jeep');
+  assert.equal(edit.value.vehicleType, 'bus');
+  assert.equal(checkCustomer(good({ vehicleType: 'jeep' }), { today: TODAY }).value.vehicleType, 'jeep');
   assert.equal(edit.value.contactBy, 'call');
 });

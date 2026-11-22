@@ -4,7 +4,7 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 
 ## The rule
 
-- Vehicle type: "Лек автомобил" (default), "Джип", "Автобус", "Електромобил". No tractor. No emoji: our own SVG icons.
+- Vehicle type: "Лек автомобил" (default), "Джип" (open question O9), "Автобус", "Електромобил". No tractor. Bootstrap Icons only: no own drawings, no emoji.
 - "Нов": an on / off button for a new car. No effect on the dates yet.
 - The form is wide, with short rows and small buttons (owner, 2026-11-22).
 - Bus: next inspection 6 months after the last one. Car, jeep and electric: 1 year (electric: open question O8).
@@ -22,9 +22,9 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 - [x] `lib/store.js`: the four columns (optional in an old file), the status name "Обадено".
 - [x] `app.js`: `POST /api/customers/:id/called`.
 - [x] Dashboard: icon buttons in the form, icon in the table, phone icon, "Обадих се", "За известяване".
-- [x] `public/icons/`: car, jeep, bus, electric.
-- [x] Owner feedback (2026-11-22): wide form, small buttons, "Електромобил", "Нов".
-- [x] `tools/make-test-data.js`: a bus and a call customer.
+- [x] Bootstrap Icons for the types (own SVG files removed, owner 2026-11-22).
+- [x] Owner feedback (2026-11-22): wide form, small buttons, "Електромобил", "Нов"; then Bootstrap Icons; then big filled icons, one colour for each type, a round chip in the table (staff: icons hard to see).
+- [x] `tools/make-test-data.js`: the 50 generated customers have the new data (bus, jeep, electric, "Нов", call, call marks), plus 4 fixed ones.
 - [x] Tests, both time zones.
 - [ ] Help pages and `staff/ИНСТРУКЦИЯ.md`: see `plan/to-do.md`.
 
@@ -32,11 +32,12 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 
 - New car: first inspection 3 years after the purchase. The owner gives the exact rule. The "Нов" mark is ready for it.
 - Electric: the time to the next inspection (O8).
+- Jeep: does the staff need it (O9)?
 
 ## Owner checks
 
 - [ ] Open "Добави клиент": the window is wide, the rows are short, the buttons are small.
-- [ ] Add a customer with each vehicle type, one with "Нов". The icon and the "Нов" badge in the table are right.
+- [ ] Add a customer with each vehicle type, one with "Нов". The coloured chip and the "Нов" badge in the table are right, and easy to see.
 - [ ] A bus with the last inspection today: "Следващ преглед" is 6 months later.
 - [ ] A customer with "Обаждане" on the reminder day: the card "За известяване" shows a phone icon and "Обадих се". A click asks yes / no. After "yes" the status is "Обадено".
 - [ ] Open the Excel file: the columns "Вид", "Нов", "Известяване", "Обаждане на" are there. Type "Автобус" in "Вид" by hand, reload: the dates change.
