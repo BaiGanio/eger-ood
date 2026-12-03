@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40">
-  <!-- Car, side view, front on the left (specs D33). Windows and wheel lines
-       are holes: the page uses the file as a mask and paints the type colour. -->
-  <mask id="cut">
-    <rect width="64" height="40" fill="#fff"/>
-    <path fill="#000" d="M18.5 17l6-5.3c.8-.7 1.8-1.2 3-1.2H31V17zM34 10.5h6c1 0 2 .4 2.8 1.2l5 5.3H34z"/>
-    <g fill="none" stroke="#000" stroke-width="2"><circle cx="17" cy="31" r="6"/><circle cx="47" cy="31" r="6"/></g>
-    <g fill="#000"><circle cx="17" cy="31" r="2"/><circle cx="47" cy="31" r="2"/></g>
-  </mask>
-  <g fill="#3d4a5c" mask="url(#cut)">
-    <path d="M6 31c-2 0-3-1-3-3v-5c0-2 1-3.2 3-3.6l9-2.4 8-7c1.5-1.3 3-2 5-2h12c2 0 3.5.7 5 2l7 7h4c3 0 5 2 5 5v6c0 2-1 3-3 3z"/>
-    <circle cx="17" cy="31" r="6"/><circle cx="47" cy="31" r="6"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40"><mask id="cut"><rect width="64" height="40" fill="#fff"/><path fill="#000" d="M18.5 17l6-5.3c.8-.7 1.8-1.2 3-1.2H31V17zM34 10.5h6c1 0 2 .4 2.8 1.2l5 5.3H34z"/><g fill="none" stroke="#000" stroke-width="2"><circle cx="17" cy="31" r="6"/><circle cx="47" cy="31" r="6"/></g><g fill="#000"><circle cx="17" cy="31" r="2"/><circle cx="47" cy="31" r="2"/></g></mask><g fill="#3d4a5c" mask="url(#cut)"><path d="M6 31c-2 0-3-1-3-3v-5c0-2 1-3.2 3-3.6l9-2.4 8-7c1.5-1.3 3-2 5-2h12c2 0 3.5.7 5 2l7 7h4c3 0 5 2 5 5v6c0 2-1 3-3 3z"/><circle cx="17" cy="31" r="6"/><circle cx="47" cy="31" r="6"/></g></svg>
