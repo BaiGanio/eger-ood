@@ -80,6 +80,13 @@ const TEMPLATE_KEYS = {
   'дата': 'serviceDate', serviceDate: 'serviceDate',
   'телефон': 'phone',  phone: 'phone',
   'фирма': 'businessName',
+  'вид-превозно-средство': 'vehicleType',
+};
+
+// The vehicle type as a word inside the SMS, so in small letters
+// ("ГТП на автобус …"). An unknown or empty type gives an empty text.
+const VEHICLE_SMS_WORDS = {
+  car: 'лек автомобил', jeep: 'джип', bus: 'автобус', electric: 'електромобил', truck: 'камион', tractor: 'трактор',
 };
 
 // Not `\w`: it does not match Cyrillic letters.
@@ -104,6 +111,7 @@ export function fillTemplate(template, customer, businessName = '') {
     carPlate: normalizePlate(customer.carPlate),
     serviceDate: formatDateBg(customer.nextServiceDate),
     phone: customer.phone,
+    vehicleType: Object.hasOwn(VEHICLE_SMS_WORDS, customer.vehicleType ?? '') ? VEHICLE_SMS_WORDS[customer.vehicleType] : '',
   };
   // One pass: a value that has "{{…}}" in it is not filled a second time.
   return String(template ?? '').replace(TEMPLATE_NAME, (whole, key) => {

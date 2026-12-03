@@ -1012,6 +1012,7 @@ function updatePreview() {
 
   const sample = {
     name:            'Иван Петров',
+    vehicleType:     'car',
     carModel:        'VW Golf 7',
     carPlate:        'PB1234AB',
     nextServiceDate: localDateInDays(7),

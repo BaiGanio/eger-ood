@@ -141,7 +141,7 @@ test('template: a price that is not valid changes nothing', () => {
 });
 
 test('unknownTemplateNames: all known names give an empty list', () => {
-  assert.deepEqual(unknownTemplateNames('{{име}} {{модел}} {{номер}} {{регистрационен-номер}} {{дата}} {{телефон}} {{carPlate}}'), []);
+  assert.deepEqual(unknownTemplateNames('{{име}} {{модел}} {{номер}} {{регистрационен-номер}} {{вид-превозно-средство}} {{дата}} {{телефон}} {{carPlate}}'), []);
 });
 
 // ─── One plate = one row (specs D28) ─────────────────────────────────────────

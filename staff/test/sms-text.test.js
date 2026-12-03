@@ -16,6 +16,14 @@ test('the Bulgarian template names fill', () => {
     'Иван Петров|VW Golf 7|PB1234AB|24.11.2026|+359881234567');
 });
 
+test('{{вид-превозно-средство}} gives the type in small letters; unknown or empty gives nothing', () => {
+  const t = '{{вид-превозно-средство}} {{модел}}';
+  assert.equal(fillTemplate(t, { ...customer, vehicleType: 'bus', carModel: 'Mercedes-Benz Intouro' }), 'автобус Mercedes-Benz Intouro');
+  assert.equal(fillTemplate(t, { ...customer, vehicleType: 'car' }), 'лек автомобил VW Golf 7');
+  assert.equal(fillTemplate(t, { ...customer, vehicleType: 'toString' }), ' VW Golf 7');
+  assert.equal(fillTemplate(t, customer), ' VW Golf 7');
+});
+
 test('the old English template names still fill', () => {
   assert.equal(
     fillTemplate('{{name}}|{{carModel}}|{{carPlate}}|{{serviceDate}}|{{phone}}', customer),

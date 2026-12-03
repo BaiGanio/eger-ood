@@ -20,6 +20,7 @@ The product name is "ГТП Напомняне" (folder and file "ГТП-Нап�
 - `fillTemplate(template, customer, businessName)` in `staff/public/sms-text.js` fills `{{фирма}}`.
 - `DEFAULT_TEMPLATE` is "{{фирма}}: ГТП на {{регистрационен-номер}} изтича {{дата}}. Запазете час". A saved template stays as it is.
 - The plate name is `{{регистрационен-номер}}` (owner, 2026-12-03): "{{номер}}" reads like a phone number. The old `{{номер}}` still fills, so a saved template does not break. The button under the text shows only the new name.
+- `{{вид-превозно-средство}}` (owner, 2026-12-03) gives the vehicle type in small letters, for the middle of a sentence ("ГТП на автобус Mercedes-Benz Intouro …"). The words are in `VEHICLE_SMS_WORDS` in `staff/public/sms-text.js`. An unknown or empty type gives an empty text. The table column is "Превозно средство": a bus or a tractor is not an "автомобил".
 - The build makes `ГТП-Напомняне(.exe)` and the zips `GTP-Napomnyane-*.zip` (D32).
 - Internal names stay: `EGER_DATA_DIR`, the app id `eger-staff` (`APP_ID` in `staff/lib/port.js`), the repo name.
 - The test data has the shop name "Автосервиз Тест".
