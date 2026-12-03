@@ -95,6 +95,17 @@ const customers = [
   // 93: a new electric car ("Нов" has no effect on the dates yet).
   { ...base, id: 'c093', name: 'Тест Електромобил', phone: '+359880000093', vehicleType: 'electric', isNew: true,
     carModel: 'Tesla Model 3', carPlate: 'PB0093TT', lastServiceDate: inspectedFor(addDays(today, 50)) },
+  // 94: a new jeep, due today.
+  { ...base, id: 'c094', name: 'Тест Нов Джип', phone: '+359880000094', vehicleType: 'jeep', isNew: true,
+    carModel: 'Jeep Grand Cherokee', carPlate: 'PB0094TT', lastServiceDate: inspectedFor(addDays(today, 6)) },
+  // 95: a new bus whose owner wants a call, due today.
+  { ...base, id: 'c095', name: 'Тест Нов Автобус', phone: '+359880000095', vehicleType: 'bus', isNew: true,
+    contactBy: 'call',
+    carModel: 'Mercedes-Benz Intouro', carPlate: 'PB0095TT', lastServiceDate: addMonths(addDays(today, 3), -6) },
+  // 96: an electric car whose owner wants a call, overdue.
+  { ...base, id: 'c096', name: 'Тест Електро Обаждане', phone: '+359880000096', vehicleType: 'electric',
+    contactBy: 'call',
+    carModel: 'Nissan Leaf', carPlate: 'PB0096TT', lastServiceDate: inspectedFor(addDays(today, -4)) },
 
   ...manyCustomers(),
 ];
@@ -102,8 +113,9 @@ const customers = [
 /**
  * 50 more customers (c014–c063), so a list has the size of a real month.
  * They have the data of chapter 19 too (specs D33, D34): about 1 in 6 is a
- * bus (6-month cycle), 1 in 6 an electric car, 1 in 6 a jeep, 1 in 9 is "Нов", and about
- * 1 in 4 wants a call. A call customer who was told has a call mark, not an SMS.
+ * bus (6-month cycle), 1 in 6 an electric car, 1 in 6 a jeep, 1 in 7 is "Нов", and
+ * 1 in 5 wants a call. The cycles 6, 7 and 5 have no common factor, so each
+ * vehicle type gets "Нов" and call customers too. A call customer who was told has a call mark, not an SMS.
  * Most of them are "Очаква" with a reminder in the next 1 to 35 days: the
  * staff send in advance before a holiday and filter by 7, 10 and 30 days.
  * The "Просрочен" ones spread over the periods of their card.
@@ -157,7 +169,7 @@ function manyCustomers() {
     const last = LAST[(i * 7) % LAST.length] + (female ? 'а' : '');
     const num = String(n).padStart(4, '0');
     const vehicleType = ['car', 'electric', 'car', 'bus', 'car', 'jeep'][i % 6];
-    const contactBy = i % 4 === 2 ? 'call' : 'sms';
+    const contactBy = i % 5 === 2 ? 'call' : 'sms';
     const expiry = addDays(today, days);
     const toldAt = sentDaysAgo !== undefined
       ? `${addDays(today, -sentDaysAgo)}T10:${String(10 + i).slice(-2)}:00` : null;
@@ -170,7 +182,7 @@ function manyCustomers() {
       carModel: models[(i * 5) % models.length],
       carPlate: `${PREFIX[i % PREFIX.length]}${num}${'ABEHKMTX'[i % 8]}${'ABEHKMTX'[(i * 3) % 8]}`,
       vehicleType,
-      isNew: i % 9 === 4,
+      isNew: i % 7 === 3,
       contactBy,
       // A bus has 6 months between inspections (specs D33).
       lastServiceDate: vehicleType === 'bus' ? addMonths(expiry, -6) : inspectedFor(expiry),
