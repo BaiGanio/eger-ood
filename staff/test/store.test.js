@@ -46,6 +46,8 @@ function sample() {
       customer(2, { lastServiceDate: '2024-02-29', smsSentAt: '2026-03-19T21:21:01' }),
       customer(3, { address: '', lastServiceDate: '2026-03-29' }),
     ],
+    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 12 },
+    reminderDaysBefore: 7,
     businessName: 'Автосервиз Тест',
     smsTemplate: 'Тест {{carPlate}} {{serviceDate}}',
     smsPricePerSegment: 0.2,
@@ -685,7 +687,7 @@ test('Excel: an empty type is a car and SMS; small letters work; an unknown word
     ws.getRow(2).getCell(columnOf(ws, 'Известяване')).value = null;
     ws.getRow(3).getCell(columnOf(ws, 'Вид')).value = 'автобус';
     ws.getRow(3).getCell(columnOf(ws, 'Известяване')).value = 'обаждане';
-    ws.getRow(4).getCell(columnOf(ws, 'Вид')).value = 'Трактор';
+    ws.getRow(4).getCell(columnOf(ws, 'Вид')).value = 'Лодка';
   });
   const read = await readData();
   assert.deepEqual(read.customers.map(c => [c.id, c.vehicleType, c.contactBy]),
@@ -693,6 +695,89 @@ test('Excel: an empty type is a car and SMS; small letters work; an unknown word
   assert.equal(read.problems.length, 1);
   assert.equal(read.problems[0].row, 4);
   assert.match(read.problems[0].reason, /Вид/);
+});
+
+// ─── Inspection times in "Настройки" (specs D37) ────────────────────────────
+
+test('a new file has the inspection times with their defaults, one row each', async t => {
+  await freshFolder(t);
+  const data = await readData();
+  assert.deepEqual(data.inspectionMonths, { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 });
+  assert.equal(data.reminderDaysBefore, 7);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(dataFile());
+  const rows = [];
+  wb.getWorksheet(SHEETS.settings).eachRow(row => rows.push([row.getCell(1).value, row.getCell(2).value]));
+  assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Автобус' && v === 6));
+  assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Трактор' && v === 12));
+  assert.ok(rows.some(([k, v]) => k === 'Дни от напомнянето до изтичането' && v === 7));
+});
+
+test('the inspection times: a save and a read give them back; the dates follow', async t => {
+  await freshFolder(t);
+  const today = localDateText();
+  await writeData({ ...sample(), customers: [
+    customer(1, { vehicleType: 'truck', lastServiceDate: '2026-01-15' }),
+    customer(2, { vehicleType: 'bus', lastServiceDate: '2026-01-15' }),
+  ], inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 12, truck: 24, tractor: 12 }, reminderDaysBefore: 10 });
+  const read = await readData();
+  assert.equal(read.inspectionMonths.bus, 12);
+  assert.equal(read.inspectionMonths.truck, 24);
+  assert.equal(read.reminderDaysBefore, 10);
+  const [truck, bus] = read.customers.map(c => withComputed(c, read, today));
+  assert.equal(truck.nextServiceDate, '2028-01-15');
+  assert.equal(bus.nextServiceDate, '2027-01-15');
+  // The grey column in the file shows the same date.
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(dataFile());
+  const ws = wb.getWorksheet(SHEETS.customers);
+  assert.equal(excelDateToText(ws.getRow(2).getCell(columnOf(ws, 'Следващ преглед')).value), '2028-01-15');
+});
+
+test('the inspection times: a hand edit in Excel counts; a bad value is a problem and the default stays', async t => {
+  await freshFolder(t);
+  await writeData({ ...sample(), customers: [customer(1, { vehicleType: 'bus', lastServiceDate: '2026-01-15' })] });
+  await editInExcel(wb => {
+    wb.getWorksheet(SHEETS.settings).eachRow(row => {
+      const key = row.getCell(1).value;
+      if (key === 'Месеца до следващ преглед: Автобус') row.getCell(2).value = '12';
+      if (key === 'Месеца до следващ преглед: Трактор') row.getCell(2).value = 'шест';
+      if (key === 'Дни от напомнянето до изтичането') row.getCell(2).value = 0;
+    });
+  });
+  const read = await readData();
+  assert.equal(read.inspectionMonths.bus, 12);
+  assert.equal(read.inspectionMonths.tractor, 12);
+  assert.equal(read.reminderDaysBefore, 7);
+  assert.equal(read.problems.length, 2);
+  assert.ok(read.problems.every(p => p.sheet === SHEETS.settings && p.usesDefault));
+  assert.equal(withComputed(read.customers[0], read, '2026-06-01').nextServiceDate, '2027-01-15');
+});
+
+test('an old file with no inspection rows loads the defaults and gets the rows on the next save', async t => {
+  await freshFolder(t);
+  await writeData(sample());
+  await editInExcel(wb => {
+    const ws = wb.getWorksheet(SHEETS.settings);
+    const drop = [];
+    ws.eachRow((row, n) => {
+      const key = String(row.getCell(1).value);
+      if (key.startsWith('Месеца до следващ преглед') || key.startsWith('Дни от напомнянето')) drop.push(n);
+    });
+    for (const n of drop.reverse()) ws.spliceRows(n, 1);
+  });
+  const old = await readData();
+  assert.deepEqual(old.inspectionMonths, { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 });
+  assert.equal(old.reminderDaysBefore, 7);
+  assert.deepEqual(old.problems, []);
+  await writeData(old);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(dataFile());
+  let count = 0;
+  wb.getWorksheet(SHEETS.settings).eachRow(row => {
+    if (String(row.getCell(1).value).startsWith('Месеца до следващ преглед')) count++;
+  });
+  assert.equal(count, 6);
 });
 
 test('the status in the file is "Обадено" after a call', async t => {

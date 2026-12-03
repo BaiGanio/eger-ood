@@ -102,6 +102,13 @@ const customers = [
   { ...base, id: 'c095', name: 'Тест Нов Автобус', phone: '+359880000095', vehicleType: 'bus', isNew: true,
     contactBy: 'call',
     carModel: 'Mercedes-Benz Intouro', carPlate: 'PB0095TT', lastServiceDate: addMonths(addDays(today, 3), -6) },
+  // 97: a truck, due in 9 days (12 months by default, specs D37).
+  { ...base, id: 'c097', name: 'Тест Камион', phone: '+359880000097', vehicleType: 'truck',
+    carModel: 'Volvo FH 500', carPlate: 'PB0097TT', lastServiceDate: inspectedFor(addDays(today, 9)) },
+  // 98: a new tractor whose owner wants a call.
+  { ...base, id: 'c098', name: 'Тест Трактор', phone: '+359880000098', vehicleType: 'tractor', isNew: true,
+    contactBy: 'call',
+    carModel: 'John Deere 6R', carPlate: 'PB0098TT', lastServiceDate: inspectedFor(addDays(today, 40)) },
   // 96: an electric car whose owner wants a call, overdue.
   { ...base, id: 'c096', name: 'Тест Електро Обаждане', phone: '+359880000096', vehicleType: 'electric',
     contactBy: 'call',
@@ -112,10 +119,11 @@ const customers = [
 
 /**
  * 50 more customers (c014–c063), so a list has the size of a real month.
- * They have the data of chapter 19 too (specs D33, D34): about 1 in 6 is a
- * bus (6-month cycle), 1 in 6 an electric car, 1 in 6 a jeep, 1 in 7 is "Нов", and
- * 1 in 5 wants a call. The cycles 6, 7 and 5 have no common factor, so each
- * vehicle type gets "Нов" and call customers too. A call customer who was told has a call mark, not an SMS.
+ * They have the data of chapters 19 and 21 too (specs D33, D34, D37): of 8,
+ * 3 are cars and 1 each a bus (6-month cycle), an electric car, a jeep, a
+ * truck and a tractor; 1 in 7 is "Нов", and 1 in 5 wants a call. The cycles
+ * 8, 7 and 5 have no common factor, so each vehicle type gets "Нов" and call
+ * customers too. A call customer who was told has a call mark, not an SMS.
  * Most of them are "Очаква" with a reminder in the next 1 to 35 days: the
  * staff send in advance before a holiday and filter by 7, 10 and 30 days.
  * The "Просрочен" ones spread over the periods of their card.
@@ -137,6 +145,8 @@ function manyCustomers() {
     'Mitsubishi Pajero', 'Lada Niva'];
   const ELECTRIC = ['Tesla Model 3', 'Nissan Leaf', 'VW ID.3', 'Renault Zoe', 'Hyundai Kona Electric',
     'BYD Atto 3'];
+  const TRUCKS = ['Volvo FH', 'Scania R 450', 'MAN TGX', 'DAF XF', 'Mercedes-Benz Actros', 'Iveco S-Way'];
+  const TRACTORS = ['John Deere 6R', 'New Holland T7', 'Fendt 724', 'Claas Arion 630', 'Беларус МТЗ 82', 'Kubota M7'];
   const PREFIX = ['PB', 'PB', 'PB', 'CB', 'PA', 'C', 'A', 'EH'];
 
   // Days from today to the expiry date, one entry per customer, by group.
@@ -168,12 +178,12 @@ function manyCustomers() {
     // Bulgarian family names take "-а" for a woman.
     const last = LAST[(i * 7) % LAST.length] + (female ? 'а' : '');
     const num = String(n).padStart(4, '0');
-    const vehicleType = ['car', 'electric', 'car', 'bus', 'car', 'jeep'][i % 6];
+    const vehicleType = ['car', 'electric', 'car', 'bus', 'car', 'jeep', 'truck', 'tractor'][i % 8];
     const contactBy = i % 5 === 2 ? 'call' : 'sms';
     const expiry = addDays(today, days);
     const toldAt = sentDaysAgo !== undefined
       ? `${addDays(today, -sentDaysAgo)}T10:${String(10 + i).slice(-2)}:00` : null;
-    const models = { car: CARS, jeep: JEEPS, bus: BUSES, electric: ELECTRIC }[vehicleType];
+    const models = { car: CARS, jeep: JEEPS, bus: BUSES, electric: ELECTRIC, truck: TRUCKS, tractor: TRACTORS }[vehicleType];
     return {
       ...base,
       id: `c${String(n).padStart(3, '0')}`,

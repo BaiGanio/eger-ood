@@ -487,8 +487,74 @@ test('POST saves the vehicle type and the contact way; a bus gets 6 months', asy
   assert.equal(res.json.contactBy, 'call');
   assert.equal(res.json.nextServiceDate, addMonths(today, 6));
   const bad = await call('POST', '/api/customers', { body: {
-    name: 'Tractor', phone: '+359880000008', carModel: 'MTZ', carPlate: 'PB0008TT',
-    lastServiceDate: today, vehicleType: 'tractor',
+    name: 'Boat', phone: '+359880000008', carModel: 'Boat', carPlate: 'PB0008TT',
+    lastServiceDate: today, vehicleType: 'boat',
   } });
   assert.equal(bad.status, 400);
+});
+
+// specs D37: the staff set the inspection times; the app needs no new version.
+test('inspection settings: GET gives the defaults, PUT saves, a bad value gets 400', async t => {
+  const { call } = await start(t);
+  const got = await call('GET', '/api/inspection-settings');
+  assert.deepEqual(got.json, {
+    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 }, reminderDaysBefore: 7,
+  });
+  const months = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 18 };
+  const saved = await call('PUT', '/api/inspection-settings', { body: { inspectionMonths: months, reminderDaysBefore: 10 } });
+  assert.equal(saved.status, 200);
+  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, { inspectionMonths: months, reminderDaysBefore: 10 });
+  for (const body of [
+    { inspectionMonths: { ...months, bus: 0 }, reminderDaysBefore: 7 },
+    { inspectionMonths: { ...months, bus: 61 }, reminderDaysBefore: 7 },
+    { inspectionMonths: months, reminderDaysBefore: 0 },
+    { inspectionMonths: { car: 12 }, reminderDaysBefore: 7 },
+  ]) {
+    const res = await call('PUT', '/api/inspection-settings', { body });
+    assert.equal(res.status, 400);
+    assert.ok(res.json.error);
+  }
+  // A bad PUT changes nothing.
+  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, { inspectionMonths: months, reminderDaysBefore: 10 });
+});
+
+test('inspection settings: a new truck and a new tractor get the saved months and days', async t => {
+  const { call } = await start(t);
+  const today = localDateText();
+  await call('PUT', '/api/inspection-settings', { body: {
+    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 18 }, reminderDaysBefore: 10,
+  } });
+  const truck = await call('POST', '/api/customers', { body: {
+    name: 'Truck Client', phone: '+359880000021', carModel: 'Volvo FH', carPlate: 'PB0021TT',
+    lastServiceDate: today, vehicleType: 'truck',
+  } });
+  assert.equal(truck.status, 201);
+  assert.equal(truck.json.nextServiceDate, addMonths(today, 24));
+  // Days off move the reminder earlier, never later.
+  assert.ok(truck.json.nextReminderDate <= addDays(truck.json.nextServiceDate, -10));
+  assert.ok(truck.json.nextReminderDate > addDays(truck.json.nextServiceDate, -20));
+  const tractor = await call('POST', '/api/customers', { body: {
+    name: 'Tractor Client', phone: '+359880000022', carModel: 'MTZ 82', carPlate: 'PB0022TT',
+    lastServiceDate: today, vehicleType: 'tractor',
+  } });
+  assert.equal(tractor.status, 201);
+  assert.equal(tractor.json.nextServiceDate, addMonths(today, 18));
+});
+
+test('inspection settings: a save changes the dates of the saved customers at once', async t => {
+  const { call } = await start(t);
+  const today = localDateText();
+  const bus = await call('POST', '/api/customers', { body: {
+    name: 'Bus Later', phone: '+359880000023', carModel: 'Setra', carPlate: 'PB0023TT',
+    lastServiceDate: today, vehicleType: 'bus',
+  } });
+  assert.equal(bus.json.nextServiceDate, addMonths(today, 6));
+  await call('PUT', '/api/inspection-settings', { body: {
+    inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 12, truck: 12, tractor: 12 }, reminderDaysBefore: 7,
+  } });
+  const list = await call('GET', '/api/customers');
+  assert.equal(list.json.customers.find(c => c.id === bus.json.id).nextServiceDate, addMonths(today, 12));
+  // An edit of the customer keeps the saved months too.
+  const edited = await call('PUT', `/api/customers/${bus.json.id}`, { body: { name: 'Bus Edited' } });
+  assert.equal(edited.json.nextServiceDate, addMonths(today, 12));
 });

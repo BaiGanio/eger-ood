@@ -41,6 +41,8 @@ const VEHICLES = {
   jeep:     { name: 'Джип' },
   bus:      { name: 'Автобус' },
   electric: { name: 'Електромобил' },
+  truck:    { name: 'Камион' },
+  tractor:  { name: 'Трактор' },
 };
 
 // The vehicle filter over the table (specs D36): '' = all types.
@@ -92,7 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function init() {
-  await Promise.all([loadCustomers(), loadTemplate(), loadHolidays(), loadDataFile(), checkServer()]);
+  renderInspectionRows();
+  await Promise.all([loadCustomers(), loadTemplate(), loadHolidays(), loadDataFile(), loadInspectionSettings(), checkServer()]);
 }
 
 // ─── Server state ─────────────────────────────────────────────────────
@@ -133,7 +136,7 @@ const ACTIONS = {
   showView, openAddModal, openEditModal, closeModal, saveCustomer,
   previewSms, closeSmsPreviewModal, confirmSend, markCalled, deleteCustomer,
   saveTemplate, showCardList, showAllCustomers, setPeriod,
-  toggleVehicleFilter, toggleNewFilter, pickVehicle, pickNew,
+  toggleVehicleFilter, toggleNewFilter, pickVehicle, pickNew, saveInspectionSettings,
   closeBanner, goToPage, changeCalMonth, toggleDay, checkHolidaysNow,
   toggleHelpMenu, openDataFolder,
 };
@@ -419,7 +422,10 @@ function setPeriod(arg) {
 }
 
 // The period row and the "active" look of each card follow the filter.
+// The status field shows only out of a card list: a card list is filtered
+// already (owner, 2026-12-03).
 function renderCardState(filterStatus) {
+  document.getElementById('filter-status').classList.toggle('d-none', Object.hasOwn(CARDS, filterStatus));
   for (const [key, card] of Object.entries(CARDS)) {
     const on = filterStatus === key;
     const row = document.getElementById(key + '-period');
@@ -854,6 +860,55 @@ async function saveCustomer() {
     }
     closeModal();
     refresh();
+  } catch (e) {
+    toast('Грешка при запазване: ' + e.message, 'danger');
+  }
+}
+
+// ─── Inspection times (specs D37) ─────────────────────────────────────
+// One row for each vehicle type: icon, name, months. The server checks the
+// numbers again (lib/validate.js, checkInspectionSettings).
+function renderInspectionRows() {
+  document.getElementById('inspection-rows').innerHTML = Object.entries(VEHICLES).map(([key, v]) => `
+    <tr>
+      <td style="width:56px;"><span class="vt-svg vt-big vt-${key}" aria-hidden="true"></span></td>
+      <td class="text-nowrap"><label for="f-months-${key}" class="mb-0">${v.name}</label></td>
+      <td style="width:150px;">
+        <div class="input-group input-group-sm">
+          <input type="number" class="form-control" id="f-months-${key}" min="1" max="60" step="1" />
+          <span class="input-group-text">месеца</span>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+function showInspectionSettings(data) {
+  for (const key of Object.keys(VEHICLES)) {
+    document.getElementById(`f-months-${key}`).value = data.inspectionMonths?.[key] ?? '';
+  }
+  document.getElementById('f-reminder-days').value = data.reminderDaysBefore ?? '';
+}
+
+async function loadInspectionSettings() {
+  try {
+    showInspectionSettings(await api('GET', '/api/inspection-settings'));
+  } catch (e) {
+    toast('Грешка при зареждане на сроковете: ' + e.message, 'danger');
+  }
+}
+
+async function saveInspectionSettings() {
+  // A number field gives '' for a text that is not a number; Number('') is 0,
+  // so the server refuses it with a clear message.
+  const whole = id => Number(document.getElementById(id).value);
+  const body = {
+    inspectionMonths: Object.fromEntries(Object.keys(VEHICLES).map(key => [key, whole(`f-months-${key}`)])),
+    reminderDaysBefore: whole('f-reminder-days'),
+  };
+  try {
+    showInspectionSettings(await api('PUT', '/api/inspection-settings', body));
+    toast('Сроковете са запазени! Датите на клиентите са сменени.', 'success');
+    await loadCustomers();
   } catch (e) {
     toast('Грешка при запазване: ' + e.message, 'danger');
   }

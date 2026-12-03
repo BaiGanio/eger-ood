@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUSINESS_NAME_MAX, checkCustomer, checkHolidays, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
+  BUSINESS_NAME_MAX, checkCustomer, checkHolidays, checkInspectionSettings, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
 } from '../lib/validate.js';
 import { unknownTemplateNames } from '../public/sms-text.js';
 
@@ -87,6 +87,27 @@ test('template: not empty, not too long, unknown names are a warning', () => {
   assert.equal(result.value.pricePerSegment, 0.2);
 });
 
+// specs D37: the inspection times of "Настройки".
+test('inspection settings: all 6 types and the days, whole numbers in their limits', () => {
+  const months = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 24 };
+  const ok = checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: 10 });
+  assert.deepEqual(ok.value, { inspectionMonths: months, reminderDaysBefore: 10 });
+  // An unknown type is dropped; a missing one is an error.
+  assert.deepEqual(checkInspectionSettings({ inspectionMonths: { ...months, boat: 3 }, reminderDaysBefore: 7 }).value.inspectionMonths, months);
+  const { tractor, ...noTractor } = months;
+  assert.ok(checkInspectionSettings({ inspectionMonths: noTractor, reminderDaysBefore: 7 }).error);
+  for (const bad of [0, 61, 6.5, '12', null]) {
+    assert.ok(checkInspectionSettings({ inspectionMonths: { ...months, bus: bad }, reminderDaysBefore: 7 }).error, String(bad));
+  }
+  for (const bad of [0, 61, 1.5, '7', undefined]) {
+    assert.ok(checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: bad }).error, String(bad));
+  }
+  assert.ok(checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: 1 }).value);
+  assert.ok(checkInspectionSettings({ inspectionMonths: { ...months, car: 60 }, reminderDaysBefore: 60 }).value);
+  assert.ok(checkInspectionSettings(null).error);
+  assert.ok(checkInspectionSettings({ reminderDaysBefore: 7 }).error);
+});
+
 test('template: the shop name is trimmed and checked (specs D35)', () => {
   assert.equal(checkTemplate({ template: 'Hi' }).value.businessName, undefined);
   assert.equal(checkTemplate({ template: 'Hi', businessName: '  Сервиз  ' }).value.businessName, 'Сервиз');
@@ -139,7 +160,10 @@ test('vehicle type and contact way: the list only; a new customer gets car and S
   const bus = checkCustomer(good({ vehicleType: 'bus', contactBy: 'call' }), { today: TODAY });
   assert.equal(bus.value.vehicleType, 'bus');
   assert.equal(bus.value.contactBy, 'call');
-  assert.ok(checkCustomer(good({ vehicleType: 'tractor' }), { today: TODAY }).error);
+  assert.ok(checkCustomer(good({ vehicleType: 'boat' }), { today: TODAY }).error);
+  // specs D37: truck and tractor are types now.
+  assert.equal(checkCustomer(good({ vehicleType: 'truck' }), { today: TODAY }).value.vehicleType, 'truck');
+  assert.equal(checkCustomer(good({ vehicleType: 'tractor' }), { today: TODAY }).value.vehicleType, 'tractor');
   assert.ok(checkCustomer(good({ contactBy: 'mail' }), { today: TODAY }).error);
   assert.equal(checkCustomer(good({ vehicleType: 'electric' }), { today: TODAY }).value.vehicleType, 'electric');
   assert.equal(fresh.value.isNew, false);

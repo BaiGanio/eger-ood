@@ -166,6 +166,8 @@ body.sidebar-closed .help-menu { display: none !important; }
 .vt-jeep     { --vt: #198754; }
 .vt-bus      { --vt: #e8590c; }
 .vt-electric { --vt: #0aa2c0; }
+.vt-truck    { --vt: #6f42c1; }
+.vt-tractor  { --vt: #8a6d1d; }
 .vt-svg {
   display: inline-block; flex-shrink: 0; width: 32px; height: 20px;
   background: var(--vt);
@@ -176,12 +178,17 @@ body.sidebar-closed .help-menu { display: none !important; }
 .vt-jeep .vt-svg,     .vt-svg.vt-jeep     { -webkit-mask-image: url(icons/jeep.svg);     mask-image: url(icons/jeep.svg); }
 .vt-bus .vt-svg,      .vt-svg.vt-bus      { -webkit-mask-image: url(icons/bus.svg);      mask-image: url(icons/bus.svg); }
 .vt-electric .vt-svg, .vt-svg.vt-electric { -webkit-mask-image: url(icons/electric.svg); mask-image: url(icons/electric.svg); }
+.vt-truck .vt-svg,    .vt-svg.vt-truck    { -webkit-mask-image: url(icons/truck.svg);    mask-image: url(icons/truck.svg); }
+.vt-tractor .vt-svg,  .vt-svg.vt-tractor  { -webkit-mask-image: url(icons/tractor.svg);  mask-image: url(icons/tractor.svg); }
 .btn-check:checked + .choice-btn[class*="vt-"] {
   border-color: var(--vt); color: var(--bs-body-color);
   background: color-mix(in srgb, var(--vt) 12%, #fff); box-shadow: inset 0 0 0 1px var(--vt);
 }
-/* The vehicle filter over the table (specs D36): a pressed button looks
-   like a checked button of the form. */
+/* The vehicle filter next to "Добави клиент" (specs D36): icons only; a
+   pressed button looks like a checked button of the form. */
+.vf-icon { padding: 5px 10px; }
+/* A group whose buttons wrap with the buttons after it (the form, "Вид"). */
+.flat-group { display: contents; }
 .choice-btn[aria-pressed="true"] {
   border-color: var(--bs-primary); background: var(--bs-primary-bg-subtle);
   color: var(--bs-primary-text-emphasis); box-shadow: inset 0 0 0 1px var(--bs-primary);
@@ -190,6 +197,13 @@ body.sidebar-closed .help-menu { display: none !important; }
   border-color: var(--vt); color: var(--bs-body-color);
   background: color-mix(in srgb, var(--vt) 12%, #fff); box-shadow: inset 0 0 0 1px var(--vt);
 }
+/* The filter row over the table fills the width (owner, 2026-12-03): the
+   search, and the status field or the period buttons of a card list (the
+   buttons get three quarters). */
+.fill-row > .form-control, .fill-row > .form-select { flex: 1 1 0; min-width: 200px; }
+.fill-row > .period-row { flex: 3 1 0; min-width: 320px; }
+.fill-group { flex: 1 1 auto; }
+.fill-group > .btn { flex: 1 1 0; white-space: nowrap; padding-inline: .4rem; }
 /* The icon and the "Нов" mark in a row are buttons: a click sets the filter. */
 .row-pick { border: 0; background: none; padding: 0; line-height: 0; cursor: pointer; border-radius: 4px; }
 .row-pick:hover { outline: 2px solid var(--vt, var(--bs-info)); outline-offset: 2px; }

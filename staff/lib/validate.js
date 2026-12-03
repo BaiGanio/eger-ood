@@ -6,7 +6,10 @@
 
 import { isDateText } from './dates.js';
 import { normalizePlate, unknownTemplateNames } from '../public/sms-text.js';
-import { CONTACT_WAYS, DEFAULT_CONTACT, DEFAULT_VEHICLE, INSPECTION_MONTHS } from './reminders.js';
+import {
+  CONTACT_WAYS, DEFAULT_CONTACT, DEFAULT_VEHICLE, MONTHS_MAX, MONTHS_MIN, REMINDER_DAYS_MAX, REMINDER_DAYS_MIN,
+  VEHICLE_TYPES,
+} from './reminders.js';
 
 /** E.164 phone: "+", country code, 8 to 15 digits in all. */
 export const PHONE = /^\+[1-9]\d{7,14}$/;
@@ -42,7 +45,7 @@ export function samePlateCustomer(customers, plate, exceptId = null) {
 
 // Fields with a fixed list of values (specs D33, D34): the list and the default.
 const CHOICE_FIELDS = {
-  vehicleType: { values: Object.keys(INSPECTION_MONTHS), fallback: DEFAULT_VEHICLE },
+  vehicleType: { values: VEHICLE_TYPES, fallback: DEFAULT_VEHICLE },
   contactBy: { values: CONTACT_WAYS, fallback: DEFAULT_CONTACT },
 };
 
@@ -120,6 +123,28 @@ export function checkHolidays(holidays) {
 
 /** Longest shop name (specs D35). A longer name makes the SMS too long. */
 export const BUSINESS_NAME_MAX = 40;
+
+/**
+ * Check the inspection times of "Настройки" (specs D37): months for each
+ * vehicle type and the days from the reminder to the expiry date. All are
+ * needed, whole numbers in their limits. The value has only the known types.
+ */
+export function checkInspectionSettings(body) {
+  if (!isObject(body) || !isObject(body.inspectionMonths)) return { error: 'Невалидна заявка.' };
+  const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+  const inspectionMonths = {};
+  for (const type of VEHICLE_TYPES) {
+    const months = body.inspectionMonths[type];
+    if (!whole(months, MONTHS_MIN, MONTHS_MAX)) {
+      return { error: `Месеците трябва да са цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}.`, field: type };
+    }
+    inspectionMonths[type] = months;
+  }
+  if (!whole(body.reminderDaysBefore, REMINDER_DAYS_MIN, REMINDER_DAYS_MAX)) {
+    return { error: `Дните трябва да са цяло число от ${REMINDER_DAYS_MIN} до ${REMINDER_DAYS_MAX}.`, field: 'reminderDaysBefore' };
+  }
+  return { value: { inspectionMonths, reminderDaysBefore: body.reminderDaysBefore } };
+}
 
 /**
  * Check the SMS template, the price and the shop name.

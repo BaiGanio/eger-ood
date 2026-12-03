@@ -16,7 +16,7 @@ import { StoreError, generateId, readData, writeData } from './lib/store.js';
 import { dataFile } from './lib/paths.js';
 import { APP_ID } from './lib/port.js';
 
-import { checkCustomer, checkHolidays, checkTemplate } from './lib/validate.js';
+import { checkCustomer, checkHolidays, checkInspectionSettings, checkTemplate } from './lib/validate.js';
 
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
 
@@ -145,7 +145,7 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
     const idx = data.customers.findIndex(c => c.id === req.params.id);
     if (idx === -1) return res.status(404).json({ error: NOT_FOUND });
     const today = localDateText();
-    const block = callBlock(data.customers[idx], today);
+    const block = callBlock(data.customers[idx], today, data);
     if (block) return res.status(409).json({ error: CALL_BLOCKS[block], code: block });
 
     const updated = withComputed(markCalled(data.customers[idx], localDateTimeText()), data, today);
@@ -223,6 +223,24 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
       businessName: data.businessName,
       unknownNames,
     });
+  }));
+
+  // Months to the next inspection by vehicle type, and the days from the
+  // reminder to the expiry (specs D37). A save changes the dates of all
+  // customers at once: they are computed on each read.
+  app.get('/api/inspection-settings', route(async (req, res) => {
+    const data = await loadData();
+    res.json({ inspectionMonths: data.inspectionMonths, reminderDaysBefore: data.reminderDaysBefore });
+  }));
+
+  app.put('/api/inspection-settings', route(async (req, res) => {
+    const { value, error } = checkInspectionSettings(req.body);
+    if (error) return res.status(400).json({ error });
+    const data = await loadData();
+    data.inspectionMonths = value.inspectionMonths;
+    data.reminderDaysBefore = value.reminderDaysBefore;
+    await writeData(data);
+    res.json(value);
   }));
 
   // The calendar of one year: the staff's days, the official days and the

@@ -9,23 +9,48 @@
 import { addDays, addMonths, workDayOnOrBefore } from './dates.js';
 import { officialDates } from './holidays.js';
 
+// Days from the reminder to the expiry date. The default of a new file; the
+// staff change it in "Настройки" (specs D37).
 export const REMINDER_DAYS_BEFORE = 7;
 
 // Months to the next inspection, by vehicle type (specs D33). The keys are
-// the only vehicle types. No tractor: the service does not work on them.
-// Electric: 12 until the staff give the rule (specs O8). Jeep: kept until
-// the staff confirm it (specs O9).
-export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12 };
+// the only vehicle types. These are the defaults of a new file: the staff
+// change them in "Настройки" when the law changes, with no new app version
+// (specs D37). Electric: see O8. Jeep: see O9.
+export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 };
+export const VEHICLE_TYPES = Object.keys(INSPECTION_MONTHS);
 export const DEFAULT_VEHICLE = 'car';
+
+// The limits of the two settings (specs D37). Whole numbers only.
+export const MONTHS_MIN = 1;
+export const MONTHS_MAX = 60;
+export const REMINDER_DAYS_MIN = 1;
+export const REMINDER_DAYS_MAX = 60;
 
 // How the staff tell the customer (specs D34).
 export const CONTACT_WAYS = ['sms', 'call'];
 export const DEFAULT_CONTACT = 'sms';
 
-/** The legal expiry date. It never moves off a day off (specs D6, D33). */
-export function nextServiceDate(lastServiceDate, vehicleType = DEFAULT_VEHICLE) {
-  const months = INSPECTION_MONTHS[vehicleType] ?? INSPECTION_MONTHS[DEFAULT_VEHICLE];
-  return addMonths(lastServiceDate, months);
+/**
+ * Months to the next inspection of a vehicle type: the staff's number from
+ * "Настройки" (`settings.inspectionMonths`), or the default (specs D37).
+ * An unknown type counts as a car.
+ */
+export function inspectionMonths(vehicleType, settings = {}) {
+  const type = Object.hasOwn(INSPECTION_MONTHS, vehicleType) ? vehicleType : DEFAULT_VEHICLE;
+  const own = settings.inspectionMonths?.[type];
+  return Number.isInteger(own) && own >= MONTHS_MIN && own <= MONTHS_MAX ? own : INSPECTION_MONTHS[type];
+}
+
+/** Days from the reminder to the expiry date (specs D37). */
+export function reminderDaysBefore(settings = {}) {
+  const own = settings.reminderDaysBefore;
+  return Number.isInteger(own) && own >= REMINDER_DAYS_MIN && own <= REMINDER_DAYS_MAX ? own : REMINDER_DAYS_BEFORE;
+}
+
+/** The legal expiry date. It never moves off a day off (specs D6, D33, D37). */
+export function nextServiceDate(lastServiceDate, vehicleType = DEFAULT_VEHICLE, settings = {}) {
+  return addMonths(lastServiceDate, inspectionMonths(vehicleType, settings));
 }
 
 /**
@@ -42,9 +67,9 @@ export function daysOffNear(date, { holidays = [], officialHolidays = [] } = {})
   ];
 }
 
-/** The day the staff send the SMS: 7 days before the expiry, on a work day. */
+/** The day the staff send the SMS: N days before the expiry (7 by default), on a work day. */
 export function nextReminderDate(serviceDate, settings = {}) {
-  const start = addDays(serviceDate, -REMINDER_DAYS_BEFORE);
+  const start = addDays(serviceDate, -reminderDaysBefore(settings));
   return workDayOnOrBefore(start, settings.weeklyDaysOff ?? [], daysOffNear(start, settings));
 }
 
@@ -81,7 +106,7 @@ export function statusOf(customer, { serviceDate, reminderDate }, today) {
 
 /** The customer with the computed values, as the dashboard gets it. */
 export function withComputed(customer, settings, today) {
-  const serviceDate = nextServiceDate(customer.lastServiceDate, customer.vehicleType);
+  const serviceDate = nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings);
   const reminderDate = nextReminderDate(serviceDate, settings);
   return {
     ...customer,
@@ -119,8 +144,9 @@ export function startNewSend(customer) {
 
 // The checks that an SMS and a call share: one for each cycle, none after
 // the expiry date (specs D21, D34).
-function cycleBlock(customer, today) {
-  if (nextServiceDate(customer.lastServiceDate, customer.vehicleType) < today) return 'EXPIRED';
+// `settings`: the months of "Настройки" (specs D37).
+function cycleBlock(customer, today, settings) {
+  if (nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings) < today) return 'EXPIRED';
   if (sentInThisCycle(customer)) return 'ALREADY_SENT';
   return null;
 }
@@ -129,13 +155,13 @@ function cycleBlock(customer, today) {
  * Why a send must not go out: 'EXPIRED', 'ALREADY_SENT', 'CALL_ONLY' (the
  * customer wants a call), or null (send it).
  */
-export function sendBlock(customer, today) {
+export function sendBlock(customer, today, settings = {}) {
   if ((customer.contactBy ?? DEFAULT_CONTACT) === 'call') return 'CALL_ONLY';
-  return cycleBlock(customer, today);
+  return cycleBlock(customer, today, settings);
 }
 
 /** Why a call mark must not be saved: 'SMS_ONLY', 'EXPIRED', 'ALREADY_SENT', or null. */
-export function callBlock(customer, today) {
+export function callBlock(customer, today, settings = {}) {
   if ((customer.contactBy ?? DEFAULT_CONTACT) !== 'call') return 'SMS_ONLY';
-  return cycleBlock(customer, today);
+  return cycleBlock(customer, today, settings);
 }

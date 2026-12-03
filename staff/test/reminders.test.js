@@ -4,8 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  callBlock, markCalled, markSent, nextReminderDate, nextServiceDate, sendBlock, sentInThisCycle,
-  startNewCycle, startNewSend, statusOf, withComputed,
+  callBlock, inspectionMonths, markCalled, markSent, nextReminderDate, nextServiceDate, reminderDaysBefore,
+  sendBlock, sentInThisCycle, startNewCycle, startNewSend, statusOf, withComputed,
 } from '../lib/reminders.js';
 
 const SETTINGS = { weeklyDaysOff: [0, 1], holidays: [] };
@@ -163,6 +163,62 @@ test('a bus has 6 months to the next inspection; a car and a jeep have 1 year', 
   const bus = withComputed(customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24' }), SETTINGS, '2026-11-18');
   assert.equal(bus.nextServiceDate, '2026-11-24');
   assert.equal(bus.status, 'due');
+});
+
+// ─── Inspection times of "Настройки" (specs D37) ─────────────────────────────
+
+test('truck and tractor are types: 12 months by default', () => {
+  assert.equal(nextServiceDate('2026-04-13', 'truck'), '2027-04-13');
+  assert.equal(nextServiceDate('2026-04-13', 'tractor'), '2027-04-13');
+});
+
+test('the months of "Настройки" win over the defaults, for each type', () => {
+  const own = { inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 24, truck: 6, tractor: 36 } };
+  assert.equal(nextServiceDate('2026-04-13', 'bus', own), '2027-04-13');
+  assert.equal(nextServiceDate('2026-04-13', 'electric', own), '2028-04-13');
+  assert.equal(nextServiceDate('2026-04-13', 'truck', own), '2026-10-13');
+  assert.equal(nextServiceDate('2026-04-13', 'tractor', own), '2029-04-13');
+  // An unknown type counts as a car, with the car's months.
+  assert.equal(nextServiceDate('2026-04-13', 'boat', { inspectionMonths: { car: 6 } }), '2026-10-13');
+});
+
+test('a bad or missing month value falls back to the default of the type', () => {
+  for (const bad of [0, 61, 6.5, '12', null, undefined]) {
+    assert.equal(inspectionMonths('bus', { inspectionMonths: { bus: bad } }), 6, String(bad));
+  }
+  assert.equal(inspectionMonths('bus', {}), 6);
+});
+
+test('the reminder days of "Настройки": N days before, moved to a work day', () => {
+  // Expiry Tuesday 24.11.2026: 10 days before is Saturday 14.11 (a work day).
+  assert.equal(nextReminderDate('2026-11-24', { ...SETTINGS, reminderDaysBefore: 10 }), '2026-11-14');
+  // 8 days before is Monday 16.11 (a day off) → Saturday 14.11.
+  assert.equal(nextReminderDate('2026-11-24', { ...SETTINGS, reminderDaysBefore: 8 }), '2026-11-14');
+  // A bad value is 7.
+  assert.equal(reminderDaysBefore({ reminderDaysBefore: 0 }), 7);
+  assert.equal(nextReminderDate('2026-11-24', { ...SETTINGS, reminderDaysBefore: 'x' }), '2026-11-17');
+});
+
+test('withComputed and the send check use the months of "Настройки"', () => {
+  // A bus inspected on 24.05.2026: with 6 months it expired on 24.11.2026.
+  const bus = customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24' });
+  assert.equal(sendBlock(bus, '2026-11-25', SETTINGS), 'EXPIRED');
+  // With 12 months it is not expired, and the status follows.
+  const twelve = { ...SETTINGS, inspectionMonths: { bus: 12 } };
+  assert.equal(sendBlock(bus, '2026-11-25', twelve), null);
+  const view = withComputed(bus, twelve, '2026-11-25');
+  assert.equal(view.nextServiceDate, '2027-05-24');
+  assert.equal(view.status, 'pending');
+  const caller = { ...bus, contactBy: 'call' };
+  assert.equal(callBlock(caller, '2026-11-25', SETTINGS), 'EXPIRED');
+  assert.equal(callBlock(caller, '2026-11-25', twelve), null);
+});
+
+test('a change of the months keeps the SMS mark of the cycle', () => {
+  const sent = customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24', smsSentAt: '2026-11-17T10:00:00' });
+  const view = withComputed(sent, { ...SETTINGS, inspectionMonths: { bus: 12 } }, '2026-11-25');
+  assert.equal(view.smsSentAt, '2026-11-17T10:00:00');
+  assert.equal(view.status, 'sent');
 });
 
 test('withComputed gives the defaults to an old row: car, SMS, no call', () => {

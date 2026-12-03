@@ -79,7 +79,7 @@ export async function sendReminder(customerId, { now = new Date(), send = null, 
   if (index === -1) throw new SendError('NOT_FOUND', 'Клиентът не е намерен. Презаредете страницата.');
 
   const customer = withComputed(data.customers[index], data, today);
-  const block = sendBlock(customer, today);
+  const block = sendBlock(customer, today, data);
   if (block === 'CALL_ONLY') {
     throw new SendError('CALL_ONLY', 'Този клиент иска обаждане, не SMS.');
   }

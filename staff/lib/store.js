@@ -25,7 +25,10 @@ import {
 import { normalizePlate } from '../public/sms-text.js';
 // One phone rule for a row of the Excel file and for a request.
 import { PHONE, plateKey } from './validate.js';
-import { DEFAULT_CONTACT, DEFAULT_VEHICLE, withComputed } from './reminders.js';
+import {
+  DEFAULT_CONTACT, DEFAULT_VEHICLE, INSPECTION_MONTHS, MONTHS_MAX, MONTHS_MIN, REMINDER_DAYS_BEFORE,
+  REMINDER_DAYS_MAX, REMINDER_DAYS_MIN, VEHICLE_TYPES, withComputed,
+} from './reminders.js';
 
 // ─── Defaults (their one home) ───────────────────────────────────────────────
 
@@ -78,7 +81,9 @@ const COMPUTED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed);
 const ADDED_COLUMNS = CUSTOMER_COLUMNS.filter(c => c.computed || c.optional);
 
 // The words of the Excel file for the fixed values (specs D33, D34).
-export const VEHICLE_NAMES = { car: 'Лек автомобил', jeep: 'Джип', bus: 'Автобус', electric: 'Електромобил' };
+export const VEHICLE_NAMES = {
+  car: 'Лек автомобил', jeep: 'Джип', bus: 'Автобус', electric: 'Електромобил', truck: 'Камион', tractor: 'Трактор',
+};
 // "Нов": "Да" or an empty cell. "Не" is read too, because the staff may type it.
 const NEW_NAMES = { true: 'Да', false: 'Не' };
 export const CONTACT_NAMES = { sms: 'SMS', call: 'Обаждане' };
@@ -97,7 +102,13 @@ export function statusName(customer) {
   return STATUS_NAMES[customer.status];
 }
 
+// The months of each vehicle type have one row each: "months:<type>" (specs D37).
+const monthsKey = type => `months:${type}`;
+
 const SETTING_KEYS = {
+  ...Object.fromEntries(VEHICLE_TYPES.map(type =>
+    [monthsKey(type), `Месеца до следващ преглед: ${VEHICLE_NAMES[type]}`])),
+  reminderDaysBefore: 'Дни от напомнянето до изтичането',
   businessName: 'Име на фирмата',
   smsTemplate: 'SMS шаблон',
   smsPricePerSegment: 'Цена за 1 SMS',
@@ -240,6 +251,8 @@ function addSettingsSheet(wb) {
   ws.addRow([SETTING_KEYS.smsPricePerSegment, DEFAULT_PRICE]);
   ws.addRow([SETTING_KEYS.weeklyDaysOff, formatWeeklyDaysOff(DEFAULT_WEEKLY_DAYS_OFF)]);
   ws.addRow([SETTING_KEYS.businessName, '']);
+  ws.addRow([SETTING_KEYS.reminderDaysBefore, REMINDER_DAYS_BEFORE]);
+  for (const type of VEHICLE_TYPES) ws.addRow([SETTING_KEYS[monthsKey(type)], INSPECTION_MONTHS[type]]);
   return ws;
 }
 
@@ -470,6 +483,13 @@ function parsePrice(value) {
   return value.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
 }
 
+/** A whole number from `min` to `max` (a number cell or text), else null. */
+function parseWhole(value, min, max) {
+  const n = typeof value === 'number' ? value
+    : typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : NaN;
+  return Number.isInteger(n) && n >= min && n <= max ? n : null;
+}
+
 function parseWeeklyDaysOff(text) {
   const days = [];
   for (const part of text.split(/[,;]/).map(s => s.trim()).filter(Boolean)) {
@@ -486,6 +506,8 @@ function formatWeeklyDaysOff(days) {
 
 function readSettings(wb, problems) {
   const settings = {
+    inspectionMonths: { ...INSPECTION_MONTHS },
+    reminderDaysBefore: REMINDER_DAYS_BEFORE,
     businessName: '',
     smsTemplate: DEFAULT_TEMPLATE,
     smsPricePerSegment: DEFAULT_PRICE,
@@ -511,7 +533,18 @@ function readSettings(wb, problems) {
     // An empty value means "use the default". It is not a problem.
     if (isBlank(valueCell)) return;
 
-    if (field === 'businessName') {
+    if (field.startsWith('months:')) {
+      const type = field.slice('months:'.length);
+      const months = parseWhole(plainValue(valueCell), MONTHS_MIN, MONTHS_MAX);
+      if (months === null) {
+        bad(rowNumber, `„${key}“ трябва да е цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}. Използва се ${INSPECTION_MONTHS[type]}.`);
+      } else settings.inspectionMonths[type] = months;
+    } else if (field === 'reminderDaysBefore') {
+      const days = parseWhole(plainValue(valueCell), REMINDER_DAYS_MIN, REMINDER_DAYS_MAX);
+      if (days === null) {
+        bad(rowNumber, `„${key}“ трябва да е цяло число от ${REMINDER_DAYS_MIN} до ${REMINDER_DAYS_MAX}. Използва се ${REMINDER_DAYS_BEFORE}.`);
+      } else settings.reminderDaysBefore = days;
+    } else if (field === 'businessName') {
       settings.businessName = cellText(valueCell).trim();
     } else if (field === 'smsTemplate') {
       settings.smsTemplate = cellText(valueCell);
@@ -648,10 +681,10 @@ function applyCustomers(layout, customers, settings, today) {
 function applySettings(layout, parsed, data) {
   const { ws, rowByKey } = layout;
   let lastRow = layout.lastRow;
-  const put = (field, value) => {
+  const put = (field, value, same = JSON.stringify(parsed[field]) === JSON.stringify(data[field])) => {
     // An unchanged value is not written. So a cell with a typing error that
-    // the read replaced by the default keeps the staff's text.
-    const same = JSON.stringify(parsed[field]) === JSON.stringify(data[field]);
+    // the read replaced by the default keeps the staff's text. A file with no
+    // row for a setting gets it (an old file shows the new settings).
     if (same && (rowByKey[field] || value === null)) return;
     const rowNumber = rowByKey[field] ?? ++lastRow;
     ws.getRow(rowNumber).getCell(1).value = SETTING_KEYS[field];
@@ -659,6 +692,11 @@ function applySettings(layout, parsed, data) {
     return ws.getRow(rowNumber).getCell(2);
   };
   put('businessName', data.businessName || null);
+  put('reminderDaysBefore', data.reminderDaysBefore);
+  for (const type of VEHICLE_TYPES) {
+    const months = data.inspectionMonths[type];
+    put(monthsKey(type), months, parsed.inspectionMonths[type] === months);
+  }
   put('smsTemplate', data.smsTemplate);
   put('smsPricePerSegment', data.smsPricePerSegment);
   put('weeklyDaysOff', formatWeeklyDaysOff(data.weeklyDaysOff));
@@ -863,7 +901,8 @@ async function applyPendingSends(data) {
 
 /**
  * Reads the file fresh. Returns
- * `{ customers, businessName, smsTemplate, smsPricePerSegment, weeklyDaysOff, holidays,
+ * `{ customers, inspectionMonths, reminderDaysBefore, businessName, smsTemplate,
+ *   smsPricePerSegment, weeklyDaysOff, holidays,
  *   officialHolidays, holidayCheckDate, problems }`.
  * `problems` is a list of `{ sheet, row, reason }` for the rows that did not load.
  */
@@ -930,10 +969,14 @@ async function writeDataNow(data) {
   const holidays = data.holidays ?? parsed.holidays;
   const official = data.officialHolidays ?? parsed.officialHolidays;
   const weeklyDaysOff = data.weeklyDaysOff ?? parsed.weeklyDaysOff;
+  const inspectionMonths = { ...parsed.inspectionMonths, ...data.inspectionMonths };
+  const reminderDaysBefore = data.reminderDaysBefore ?? parsed.reminderDaysBefore;
 
   applyCustomers(layout.customers, data.customers ?? [],
-    { weeklyDaysOff, holidays, officialHolidays: official }, localDateText());
+    { weeklyDaysOff, holidays, officialHolidays: official, inspectionMonths, reminderDaysBefore }, localDateText());
   applySettings(layout.settings, parsed, {
+    inspectionMonths,
+    reminderDaysBefore,
     businessName: data.businessName ?? parsed.businessName,
     smsTemplate: data.smsTemplate ?? parsed.smsTemplate,
     smsPricePerSegment: data.smsPricePerSegment ?? parsed.smsPricePerSegment,
