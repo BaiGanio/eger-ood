@@ -277,7 +277,10 @@ await clearMarks();
 
 // Shot 2: the next month, a work day to click, and the colour legend.
 await page.click('[data-action="changeCalMonth"][data-arg="1"]');
-await page.waitForTimeout(300); await page.mouse.move(0, 0);
+await page.waitForTimeout(300);
+// The new month draws the calendar again and the page can jump: scroll it back.
+await page.evaluate(() => document.getElementById('guide-cal-card').scrollIntoView({ block: 'center' }));
+await page.waitForTimeout(200); await page.mouse.move(0, 0);
 await mark('[data-action="changeCalMonth"][data-arg="1"]', '3');
 // A work day in the middle of the month: a day in the first row hides the weekday names.
 await page.evaluate(() => { document.querySelectorAll('#cal-days .cal-work:not(.cal-today)')[10].id = 'guide-work-day'; });
