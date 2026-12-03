@@ -29,11 +29,11 @@ import { DEFAULT_CONTACT, DEFAULT_VEHICLE, withComputed } from './reminders.js';
 
 // ─── Defaults (their one home) ───────────────────────────────────────────────
 
-// Cyrillic is billed as UCS-2, so one SMS is 70 characters. This default is a
-// 57 characters with an 8-character plate, whatever the customer's name, i.e.
-// one message.
+// Cyrillic is billed as UCS-2, so one SMS is 70 characters. This default is
+// 49 characters with an 8-character plate, plus the shop name: a name of up to
+// 21 characters keeps one message. The shop name is a setting (specs D35).
 export const DEFAULT_TEMPLATE =
-  'ЕГЕР ООД: ГТП на {{номер}} изтича {{дата}}. Запазете час';
+  '{{фирма}}: ГТП на {{номер}} изтича {{дата}}. Запазете час';
 export const DEFAULT_PRICE = 0.1466;          // Twilio price per segment to a BG number
 export const DEFAULT_WEEKLY_DAYS_OFF = [0, 1]; // Sunday, Monday (specs D7)
 
@@ -98,6 +98,7 @@ export function statusName(customer) {
 }
 
 const SETTING_KEYS = {
+  businessName: 'Име на фирмата',
   smsTemplate: 'SMS шаблон',
   smsPricePerSegment: 'Цена за 1 SMS',
   weeklyDaysOff: 'Почивни дни от седмицата',
@@ -238,6 +239,7 @@ function addSettingsSheet(wb) {
   ws.addRow([SETTING_KEYS.smsTemplate, DEFAULT_TEMPLATE]);
   ws.addRow([SETTING_KEYS.smsPricePerSegment, DEFAULT_PRICE]);
   ws.addRow([SETTING_KEYS.weeklyDaysOff, formatWeeklyDaysOff(DEFAULT_WEEKLY_DAYS_OFF)]);
+  ws.addRow([SETTING_KEYS.businessName, '']);
   return ws;
 }
 
@@ -484,6 +486,7 @@ function formatWeeklyDaysOff(days) {
 
 function readSettings(wb, problems) {
   const settings = {
+    businessName: '',
     smsTemplate: DEFAULT_TEMPLATE,
     smsPricePerSegment: DEFAULT_PRICE,
     weeklyDaysOff: [...DEFAULT_WEEKLY_DAYS_OFF],
@@ -508,7 +511,9 @@ function readSettings(wb, problems) {
     // An empty value means "use the default". It is not a problem.
     if (isBlank(valueCell)) return;
 
-    if (field === 'smsTemplate') {
+    if (field === 'businessName') {
+      settings.businessName = cellText(valueCell).trim();
+    } else if (field === 'smsTemplate') {
       settings.smsTemplate = cellText(valueCell);
     } else if (field === 'smsPricePerSegment') {
       const price = parsePrice(plainValue(valueCell));
@@ -653,6 +658,7 @@ function applySettings(layout, parsed, data) {
     ws.getRow(rowNumber).getCell(2).value = value;
     return ws.getRow(rowNumber).getCell(2);
   };
+  put('businessName', data.businessName || null);
   put('smsTemplate', data.smsTemplate);
   put('smsPricePerSegment', data.smsPricePerSegment);
   put('weeklyDaysOff', formatWeeklyDaysOff(data.weeklyDaysOff));
@@ -857,7 +863,7 @@ async function applyPendingSends(data) {
 
 /**
  * Reads the file fresh. Returns
- * `{ customers, smsTemplate, smsPricePerSegment, weeklyDaysOff, holidays,
+ * `{ customers, businessName, smsTemplate, smsPricePerSegment, weeklyDaysOff, holidays,
  *   officialHolidays, holidayCheckDate, problems }`.
  * `problems` is a list of `{ sheet, row, reason }` for the rows that did not load.
  */
@@ -928,6 +934,7 @@ async function writeDataNow(data) {
   applyCustomers(layout.customers, data.customers ?? [],
     { weeklyDaysOff, holidays, officialHolidays: official }, localDateText());
   applySettings(layout.settings, parsed, {
+    businessName: data.businessName ?? parsed.businessName,
     smsTemplate: data.smsTemplate ?? parsed.smsTemplate,
     smsPricePerSegment: data.smsPricePerSegment ?? parsed.smsPricePerSegment,
     weeklyDaysOff,

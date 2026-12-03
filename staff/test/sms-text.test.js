@@ -33,8 +33,21 @@ test('a value with "{{…}}" in it is not filled a second time', () => {
 test('the default template uses the Bulgarian names and fills', () => {
   assert.match(DEFAULT_TEMPLATE, /{{номер}}/);
   assert.match(DEFAULT_TEMPLATE, /{{дата}}/);
-  assert.equal(fillTemplate(DEFAULT_TEMPLATE, customer),
-    'ЕГЕР ООД: ГТП на PB1234AB изтича 24.11.2026. Запазете час');
+  assert.equal(fillTemplate(DEFAULT_TEMPLATE, customer, 'Автосервиз Иванов'),
+    'Автосервиз Иванов: ГТП на PB1234AB изтича 24.11.2026. Запазете час');
+});
+
+// specs D35: the shop name is a setting, not part of the code.
+test('{{фирма}} is the shop name; empty when there is none', () => {
+  assert.equal(fillTemplate('{{фирма}}', customer, 'Сервиз'), 'Сервиз');
+  assert.equal(fillTemplate('{{фирма}}|{{номер}}', customer), '|PB1234AB');
+  assert.equal(fillTemplate('{{фирма}}', customer, '{{дата}}'), '{{дата}}');
+});
+
+test('the default template with a 21-character shop name is one SMS', () => {
+  const text = fillTemplate(DEFAULT_TEMPLATE, customer, 'А'.repeat(21));
+  assert.equal(text.length, 70);
+  assert.equal(measureSms(text).segments, 1);
 });
 
 test('normalizePlate removes all spaces and makes capitals', () => {

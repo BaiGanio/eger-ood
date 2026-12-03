@@ -107,7 +107,7 @@ jobs:
   # One job packs the three files. A zip keeps the run mark (chmod +x) of the
   # Mac and Linux files; the artifact upload loses it. The zip names are Latin,
   # because GitHub changes the non-Latin letters in the name of a Release file.
-  # In each zip the file keeps its name ЕГЕР-Сервиз(.exe) of ИНСТРУКЦИЯ.md.
+  # In each zip the file keeps its name ГТП-Напомняне(.exe) of ИНСТРУКЦИЯ.md.
   package:
     needs: [version, build]
     runs-on: ubuntu-latest
@@ -122,7 +122,7 @@ jobs:
           mkdir out
           chmod +x in/build-linux/* in/build-mac/*
           for n in windows linux mac; do
-            (cd "in/build-$n" && zip -X "../../out/EGER-Servis-$n.zip" *)
+            (cd "in/build-$n" && zip -X "../../out/GTP-Napomnyane-$n.zip" *)
           done
           ls -l out
       - if: needs.version.outputs.version != ''
@@ -137,6 +137,6 @@ jobs:
       - if: needs.version.outputs.version == ''
         uses: actions/upload-artifact@v4
         with:
-          name: EGER-Servis-test
+          name: GTP-Napomnyane-test
           path: out/
           retention-days: 30

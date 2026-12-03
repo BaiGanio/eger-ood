@@ -91,7 +91,7 @@ if (choice) {
   } else {
     console.log('');
     console.log('  ╔══════════════════════════════════════╗');
-    console.log('  ║       ЕГЕР ООД — SMS Сервиз          ║');
+    console.log('  ║            ГТП Напомняне             ║');
     console.log(`  ║   Отворете: ${url.padEnd(25)}║`);
     console.log('  ╚══════════════════════════════════════╝');
     console.log('');

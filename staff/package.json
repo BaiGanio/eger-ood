@@ -1,7 +1,7 @@
 {
   "name": "eger-staff",
   "version": "1.0.0",
-  "description": "ЕГЕР ООД staff app: customers and ГТП reminder SMS",
+  "description": "ГТП Напомняне: customers and ГТП reminder SMS and calls for a car service shop",
   "main": "server.js",
   "type": "module",
   "scripts": {

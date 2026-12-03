@@ -48,7 +48,7 @@ It computes the Bulgarian days off from the law (fixed dates, Orthodox Easter, t
 
 ### Data (staff app)
 
-The staff app keeps all data in one Excel file: `Documents/ЕГЕР-Сервиз/клиенти.xlsx`. The app makes an empty file on the first start. `EGER_DATA_DIR` (in the shell or in `staff/.env`) gives another folder. One copy a day goes to `backups/` in the same folder (30 are kept).
+The staff app keeps all data in one Excel file: `Documents/ГТП-Напомняне/клиенти.xlsx` (an old `Documents/ЕГЕР-Сервиз/` with the file stays in use, specs D35). The app makes an empty file on the first start. `EGER_DATA_DIR` (in the shell or in `staff/.env`) gives another folder. One copy a day goes to `backups/` in the same folder (30 are kept).
 
 ```bash
 cd staff
@@ -73,7 +73,7 @@ With no Twilio keys, the app sends nothing. The send is refused and the dashboar
 For real SMS, fill in the three Twilio values of `staff/.env.example`:
 
 - development: copy it to `staff/.env`;
-- staff PC: copy it to `Documents\ЕГЕР-Сервиз\настройки.env`. The built app reads this file first.
+- staff PC: copy it to `Documents\ГТП-Напомняне\настройки.env`. The built app reads this file first.
 
 Each send is then a real, paid SMS. Use your own phone number in the test data.
 
@@ -84,13 +84,13 @@ Each send is then a real, paid SMS. Use your own phone number in the test data.
 ```bash
 cd staff
 npm install
-npm run build        # dist/ЕГЕР-Сервиз.exe on Windows, dist/ЕГЕР-Сервиз on a Mac
+npm run build        # dist/ГТП-Напомняне.exe on Windows, dist/ГТП-Напомняне on a Mac
 ```
 
-- Easiest: let GitHub build it (`.github/workflows/build.yml`). A push to `master` with a commit in `staff/` that starts with `fix:`, `perf:` (1.0.1), `feat:` (1.1.0) or `feat!:` (2.0.0) makes a new version. The Release page then has `EGER-Servis-windows.zip`, `EGER-Servis-linux.zip`, `EGER-Servis-mac.zip`. `docs:`, `test:`, `chore:` make no release. "Run workflow" on the Actions tab makes a test build with no release.
+- Easiest: let GitHub build it (`.github/workflows/build.yml`). A push to `master` with a commit in `staff/` that starts with `fix:`, `perf:` (1.0.1), `feat:` (1.1.0) or `feat!:` (2.0.0) makes a new version. The Release page then has `GTP-Napomnyane-windows.zip`, `GTP-Napomnyane-linux.zip`, `GTP-Napomnyane-mac.zip`. `docs:`, `test:`, `chore:` make no release. "Run workflow" on the Actions tab makes a test build with no release.
 - caxa packs the Node that runs the build. So a build on a PC makes the file only for that system.
 - Use the Node from <https://nodejs.org> (LTS). Homebrew's Node needs an extra library file; the build stops with a message then. Run `/path/to/nodejs.org/node tools/build.mjs` in place of `npm run build`.
-- The built file has no data, no keys, no tests (`tools/build.mjs`, `EXCLUDE`). At start it unpacks into a temp folder. The data stays in `Documents/ЕГЕР-Сервиз/`, so a new build never touches it.
+- The built file has no data, no keys, no tests (`tools/build.mjs`, `EXCLUDE`). At start it unpacks into a temp folder. The data stays in `Documents/ГТП-Напомняне/`, so a new build never touches it.
 - If port 3000 is busy: the app opens the browser on a running copy of itself, or takes 3001–3010.
 - Install on the staff PC: [`staff/ИНСТРУКЦИЯ.md`](staff/ИНСТРУКЦИЯ.md) (Bulgarian).
 

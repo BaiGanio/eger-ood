@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  checkCustomer, checkHolidays, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
+  BUSINESS_NAME_MAX, checkCustomer, checkHolidays, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
 } from '../lib/validate.js';
 import { unknownTemplateNames } from '../public/sms-text.js';
 
@@ -85,6 +85,15 @@ test('template: not empty, not too long, unknown names are a warning', () => {
   assert.equal(result.error, undefined);
   assert.deepEqual(result.unknownNames, ['имее', 'plate']);
   assert.equal(result.value.pricePerSegment, 0.2);
+});
+
+test('template: the shop name is trimmed and checked (specs D35)', () => {
+  assert.equal(checkTemplate({ template: 'Hi' }).value.businessName, undefined);
+  assert.equal(checkTemplate({ template: 'Hi', businessName: '  Сервиз  ' }).value.businessName, 'Сервиз');
+  assert.equal(checkTemplate({ template: 'Hi', businessName: '' }).value.businessName, '');
+  assert.ok(checkTemplate({ template: 'Hi', businessName: 'a'.repeat(BUSINESS_NAME_MAX + 1) }).error);
+  assert.ok(checkTemplate({ template: 'Hi', businessName: 'a\nb' }).error);
+  assert.ok(checkTemplate({ template: 'Hi', businessName: 42 }).error);
 });
 
 test('template: a price that is not valid changes nothing', () => {

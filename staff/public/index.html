@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ЕГЕР ООД — SMS Напомняния</title>
+  <title>ГТП Напомняне</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -21,11 +21,12 @@
     <div class="px-3 py-3 border-bottom d-flex align-items-center gap-2">
       <div class="rounded-2 d-flex align-items-center justify-content-center bg-primary text-white flex-shrink-0"
            style="width:36px;height:36px;font-size:17px;">
-        <i class="bi bi-wrench-adjustable"></i>
+        <i class="bi bi-phone-vibrate"></i>
       </div>
+      <!-- The shop name from "Настройки" (specs D35); the product name when it is empty (scripts.js, showBusinessName). -->
       <div class="sidebar-label">
-        <div class="fw-bold lh-1" style="font-family:'Syne',sans-serif;font-size:14px;">ЕГЕР ООД</div>
-        <div class="text-muted" style="font-size:10px;">SMS Напомняния</div>
+        <div class="fw-bold lh-1" style="font-family:'Syne',sans-serif;font-size:14px;" id="brand-name">ГТП Напомняне</div>
+        <div class="text-muted" style="font-size:10px;" id="brand-sub">SMS и обаждания</div>
       </div>
     </div>
 
@@ -80,13 +81,13 @@
     <!-- The server does not answer: nothing on the page can be saved or sent. -->
     <div id="server-down" class="alert alert-danger alert-dismissible fw-semibold d-none" role="alert">
       <i class="bi bi-x-octagon me-1"></i> Сървърът е спрян. Нищо не може да се запази или изпрати.
-      Стартирайте програмата отново с иконата „ЕГЕР-Сервиз“ на работния плот.
+      Стартирайте програмата отново с иконата „ГТП-Напомняне“ на работния плот.
       <button type="button" class="btn-close" data-action="closeBanner" data-arg="server-down" title="Затвори" aria-label="Затвори"></button>
     </div>
 
     <!-- No Twilio keys: no SMS can go out. Always visible then. -->
     <div id="sms-off" class="alert alert-warning alert-dismissible fw-semibold d-none" role="alert">
-      <i class="bi bi-exclamation-triangle me-1"></i> SMS не могат да се изпращат: липсват ключовете за Twilio във файла „настройки.env“ (папка „ЕГЕР-Сервиз“ в „Документи“).
+      <i class="bi bi-exclamation-triangle me-1"></i> SMS не могат да се изпращат: липсват ключовете за Twilio във файла „настройки.env“ (в папката на файла с данни: „Настройки“ → „Файл с данни“).
       <button type="button" class="btn-close" data-action="closeBanner" data-arg="sms-off" title="Затвори" aria-label="Затвори"></button>
     </div>
 
@@ -300,6 +301,12 @@
               <span class="fw-semibold">SMS Шаблон</span>
             </div>
             <div class="card-body">
+              <div class="mb-3">
+                <label class="form-label col-header" for="f-business-name">Име на фирмата</label>
+                <input type="text" class="form-control form-control-sm" id="f-business-name" maxlength="40"
+                       placeholder="Например: Автосервиз Иванов" />
+                <div class="form-text">Показва се горе вляво и в SMS-а на мястото на {{фирма}}. Кратко име пази SMS-а в 70 знака.</div>
+              </div>
               <label class="form-label col-header">Текст на шаблона</label>
               <textarea class="form-control font-monospace" id="sms-template-input"
                         rows="5" maxlength="500"></textarea>
@@ -316,6 +323,8 @@
                         data-var="{{дата}}">{{дата}}</button>
                 <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
                         data-var="{{телефон}}">{{телефон}}</button>
+                <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
+                        data-var="{{фирма}}">{{фирма}}</button>
               </div>
 
               <div class="mt-3" style="max-width:220px;">

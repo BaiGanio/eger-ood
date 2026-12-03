@@ -288,6 +288,25 @@ test('template: too long gets 400, unknown names come back as a warning', async 
   assert.equal((await readData()).smsTemplate, 'Hi {{name}} {{nam}}');
 });
 
+test('template: the shop name is saved, kept and goes into the SMS preview (specs D35)', async t => {
+  const { call } = await start(t);
+  const saved = await call('PUT', '/api/template', { body: { template: '{{фирма}}: {{номер}}', businessName: ' Сервиз ' } });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.json.businessName, 'Сервиз');
+  // No businessName in the body: the name stays.
+  await call('PUT', '/api/template', { body: { template: '{{фирма}}: {{номер}}!' } });
+  const got = await call('GET', '/api/template');
+  assert.equal(got.json.businessName, 'Сервиз');
+  assert.equal((await readData()).businessName, 'Сервиз');
+  const id = (await readData()).customers[0]?.id;
+  if (id) {
+    const preview = await call('POST', `/api/preview-sms/${id}`, { body: {} });
+    assert.match(preview.json.body, /^Сервиз: /);
+  }
+  const long = await call('PUT', '/api/template', { body: { template: 'Hi', businessName: 'a'.repeat(41) } });
+  assert.equal(long.status, 400);
+});
+
 test('a broken body and a body over 100 kb get a Bulgarian message', async t => {
   const { call } = await start(t);
   const broken = await call('PUT', '/api/customers/c001', { body: '{"name":' });

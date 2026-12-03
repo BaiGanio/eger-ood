@@ -159,7 +159,7 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
     const data = await loadData();
     const customer = data.customers.find(c => c.id === req.params.id);
     if (!customer) return res.status(404).json({ error: NOT_FOUND });
-    const body = buildSmsText(data.smsTemplate, customer);
+    const body = buildSmsText(data.smsTemplate, customer, data.businessName);
     res.json({
       body,
       measure: measureSms(body),
@@ -202,7 +202,11 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
 
   app.get('/api/template', route(async (req, res) => {
     const data = await loadData();
-    res.json({ template: data.smsTemplate, pricePerSegment: data.smsPricePerSegment });
+    res.json({
+      template: data.smsTemplate,
+      pricePerSegment: data.smsPricePerSegment,
+      businessName: data.businessName,
+    });
   }));
 
   app.put('/api/template', route(async (req, res) => {
@@ -211,10 +215,12 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
     const data = await loadData();
     data.smsTemplate = value.template;
     if (value.pricePerSegment !== null) data.smsPricePerSegment = value.pricePerSegment;
+    if (value.businessName !== undefined) data.businessName = value.businessName;
     await writeData(data);
     res.json({
       template: data.smsTemplate,
       pricePerSegment: data.smsPricePerSegment,
+      businessName: data.businessName,
       unknownNames,
     });
   }));

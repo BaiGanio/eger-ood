@@ -2,10 +2,10 @@
 // (chapter 09). caxa packs the Node of this computer, so build the Windows
 // file on Windows and the Mac file on a Mac.
 //
-//   npm run build      →  dist/ЕГЕР-Сервиз.exe (Windows) or dist/ЕГЕР-Сервиз (Mac, Linux)
+//   npm run build      →  dist/ГТП-Напомняне.exe (Windows) or dist/ГТП-Напомняне (Mac, Linux)
 //
 // The built file unpacks into a temp folder at start. The data and the
-// Twilio keys are never in it: they live in Documents/ЕГЕР-Сервиз/ (lib/paths.js).
+// Twilio keys are never in it: they live in Documents/ГТП-Напомняне/ (lib/paths.js).
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -39,7 +39,7 @@ if (shared) {
   process.exit(1);
 }
 
-const name = process.platform === 'win32' ? 'ЕГЕР-Сервиз.exe' : 'ЕГЕР-Сервиз';
+const name = process.platform === 'win32' ? 'ГТП-Напомняне.exe' : 'ГТП-Напомняне';
 const output = path.join(DIST_DIR, name);
 
 // globby (inside caxa) reads the patterns from the working folder.

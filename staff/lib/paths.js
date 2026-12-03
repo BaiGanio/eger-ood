@@ -25,7 +25,17 @@ export function envFiles() {
   return [path.join(dataDir(), SETTINGS_ENV_NAME), path.join(STAFF_DIR, '.env')];
 }
 
-const DATA_DIR_NAME = 'ЕГЕР-Сервиз';
+// The product is for many service shops: its folder has the product name
+// (specs D35). The first shop has its data in the folder of the old name;
+// that folder stays in use while it holds the data file and the new one does not.
+export const DATA_DIR_NAME = 'ГТП-Напомняне';
+export const OLD_DATA_DIR_NAME = 'ЕГЕР-Сервиз';
+
+/** The name of the data folder in `documents`: the old name only for old data. */
+export function dataDirName(documents, exists = fs.existsSync) {
+  const has = name => exists(path.join(documents, name, DATA_FILE_NAME));
+  return !has(DATA_DIR_NAME) && has(OLD_DATA_DIR_NAME) ? OLD_DATA_DIR_NAME : DATA_DIR_NAME;
+}
 
 /**
  * The documents folder that `user-dirs.dirs` names (Linux, XDG), or null.
@@ -62,7 +72,7 @@ export function documentsDir({
 } = {}) {
   const usual = path.join(home, 'Documents');
   if (platform !== 'linux') return usual;
-  if (exists(path.join(usual, DATA_DIR_NAME, DATA_FILE_NAME))) return usual;
+  if ([DATA_DIR_NAME, OLD_DATA_DIR_NAME].some(name => exists(path.join(usual, name, DATA_FILE_NAME)))) return usual;
   const configHome = env.XDG_CONFIG_HOME && path.isAbsolute(env.XDG_CONFIG_HOME)
     ? env.XDG_CONFIG_HOME : path.join(home, '.config');
   let text;
@@ -76,13 +86,15 @@ export function documentsDir({
 
 // The documents folder does not change while the app runs. Found one time.
 let documentsDirCache = null;
+let dataDirNameCache = null;
 
 /** Folder of the Excel file. `EGER_DATA_DIR` overrides the default (specs O3). */
 export function dataDir() {
   const override = process.env.EGER_DATA_DIR;
   if (override && override.trim()) return path.resolve(override.trim());
   documentsDirCache ??= documentsDir();
-  return path.join(documentsDirCache, DATA_DIR_NAME);
+  dataDirNameCache ??= dataDirName(documentsDirCache);
+  return path.join(documentsDirCache, dataDirNameCache);
 }
 
 export function dataFile() {

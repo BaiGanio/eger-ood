@@ -32,8 +32,8 @@ export function smsMode(env = process.env) {
   return sid && token && from && !placeholder ? 'live' : 'off';
 }
 
-export function buildSmsText(template, customer) {
-  return fillTemplate(template, customer);
+export function buildSmsText(template, customer, businessName = '') {
+  return fillTemplate(template, customer, businessName);
 }
 
 async function deliver(customer, text) {
@@ -98,7 +98,7 @@ export async function sendReminder(customerId, { now = new Date(), send = null, 
   // record it (specs section 7).
   await assertWritable();
 
-  const text = buildSmsText(data.smsTemplate, customer);
+  const text = buildSmsText(data.smsTemplate, customer, data.businessName);
   let result;
   try {
     result = await (send || deliver)(customer, text);

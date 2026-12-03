@@ -51,4 +51,4 @@ TZ=Europe/Sofia npm test
 TZ=UTC npm test
 ```
 
-Data: `Documents/ЕГЕР-Сервиз/клиенти.xlsx`. For development use `EGER_DATA_DIR=./data` and `npm run test-data`.
+Data: `Documents/ГТП-Напомняне/клиенти.xlsx` (old installs: `Documents/ЕГЕР-Сервиз/`, specs D35). The staff app is a product for many shops: no shop name in its code (D35). For development use `EGER_DATA_DIR=./data` and `npm run test-data`.

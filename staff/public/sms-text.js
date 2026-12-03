@@ -76,6 +76,7 @@ const TEMPLATE_KEYS = {
   'номер': 'carPlate', carPlate: 'carPlate',
   'дата': 'serviceDate', serviceDate: 'serviceDate',
   'телефон': 'phone',  phone: 'phone',
+  'фирма': 'businessName',
 };
 
 // Not `\w`: it does not match Cyrillic letters.
@@ -87,9 +88,13 @@ export function unknownTemplateNames(template) {
   return [...new Set(names.filter(name => !Object.hasOwn(TEMPLATE_KEYS, name)))];
 }
 
-/** Put the customer's values into the template. */
-export function fillTemplate(template, customer) {
+/**
+ * Put the customer's values into the template. `businessName` is the name of
+ * the service shop from "Настройки" (specs D35).
+ */
+export function fillTemplate(template, customer, businessName = '') {
   const values = {
+    businessName,
     name: customer.name,
     carModel: customer.carModel,
     // Old rows can still have spaces in the plate.

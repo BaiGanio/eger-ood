@@ -118,8 +118,12 @@ export function checkHolidays(holidays) {
   return { value: [...new Set(holidays)].sort() };
 }
 
+/** Longest shop name (specs D35). A longer name makes the SMS too long. */
+export const BUSINESS_NAME_MAX = 40;
+
 /**
- * Check the SMS template and the price.
+ * Check the SMS template, the price and the shop name.
+ * A missing `businessName` (undefined) changes nothing.
  * `unknownNames` are the `{{…}}` names that the app does not fill. They are a
  * warning, not an error: the text is saved.
  */
@@ -130,6 +134,16 @@ export function checkTemplate(body) {
   if (body.template.length > TEMPLATE_MAX) {
     return { error: `Шаблонът е твърде дълъг. Най-много ${TEMPLATE_MAX} знака.` };
   }
+  let businessName;
+  if (body.businessName !== undefined) {
+    if (typeof body.businessName !== 'string' || /[\r\n]/.test(body.businessName)) {
+      return { error: 'Името на фирмата не е валидно.' };
+    }
+    businessName = body.businessName.trim();
+    if (businessName.length > BUSINESS_NAME_MAX) {
+      return { error: `Името на фирмата е твърде дълго. Най-много ${BUSINESS_NAME_MAX} знака.` };
+    }
+  }
   const price = body.pricePerSegment;
   const priceOk = typeof price === 'number' && Number.isFinite(price) && price >= 0 && price <= PRICE_MAX;
   return {
@@ -137,6 +151,7 @@ export function checkTemplate(body) {
       template: body.template,
       // A price that is not valid changes nothing.
       pricePerSegment: priceOk ? price : null,
+      businessName,
     },
     unknownNames: unknownTemplateNames(body.template),
   };

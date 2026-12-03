@@ -72,6 +72,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderFirstPage();
   });
   document.getElementById('sms-template-input').addEventListener('input', updatePreview);
+  document.getElementById('f-business-name').addEventListener('input', updatePreview);
   document.getElementById('f-price').addEventListener('input', updatePreview);
   document.getElementById('var-chips').addEventListener('click', e => {
     const chip = e.target.closest('[data-var]');
@@ -105,7 +106,7 @@ async function serverFetch(url, options) {
   } catch (e) {
     console.error(e);
     setServerUp(false);
-    throw new Error('Сървърът е спрян. Стартирайте програмата отново с иконата „ЕГЕР-Сервиз“.');
+    throw new Error('Сървърът е спрян. Стартирайте програмата отново с иконата „ГТП-Напомняне“.');
   }
   setServerUp(true);
   return res;
@@ -301,6 +302,8 @@ async function loadTemplate() {
     smsTemplate     = data.template || '';
     pricePerSegment = Number.isFinite(data.pricePerSegment) ? data.pricePerSegment : 0;
 
+    document.getElementById('f-business-name').value    = data.businessName || '';
+    showBusinessName(data.businessName);
     document.getElementById('sms-template-input').value = smsTemplate;
     document.getElementById('f-price').value            = pricePerSegment;
     updatePreview();
@@ -815,6 +818,16 @@ async function saveCustomer() {
 }
 
 // ─── Template ─────────────────────────────────────────────────────────
+const PRODUCT_NAME = 'ГТП Напомняне';
+
+// Top left: the shop name, with the product name under it (specs D35).
+function showBusinessName(name) {
+  const shop = String(name ?? '').trim();
+  document.getElementById('brand-name').textContent = shop || PRODUCT_NAME;
+  document.getElementById('brand-sub').textContent  = shop ? PRODUCT_NAME : 'SMS и обаждания';
+  document.title = shop ? `${shop} — ${PRODUCT_NAME}` : PRODUCT_NAME;
+}
+
 function updatePreview() {
   const tmpl = document.getElementById('sms-template-input').value;
   smsTemplate     = tmpl;
@@ -828,7 +841,7 @@ function updatePreview() {
     phone:           '+359881234567'
   };
   // The same function fills the real SMS in the engine.
-  const preview = fillTemplate(tmpl, sample);
+  const preview = fillTemplate(tmpl, sample, document.getElementById('f-business-name').value.trim());
 
   document.getElementById('sms-preview-box').textContent = preview || '—';
   renderCounter(document.getElementById('sms-counter'), preview, pricePerSegment);
@@ -882,12 +895,15 @@ function insertVar(v) {
 }
 
 async function saveTemplate() {
-  const template = document.getElementById('sms-template-input').value;
+  const template     = document.getElementById('sms-template-input').value;
+  const businessName = document.getElementById('f-business-name').value;
   try {
     // A null price changes nothing in the file (lib/validate.js). So an empty
     // field, or a page that did not load the price, never saves a price of 0.
-    const data = await api('PUT', '/api/template', { template, pricePerSegment: readPrice() });
+    const data = await api('PUT', '/api/template', { template, pricePerSegment: readPrice(), businessName });
     smsTemplate = template;
+    document.getElementById('f-business-name').value = data.businessName || '';
+    showBusinessName(data.businessName);
     toast('Шаблонът е запазен!', 'success');
     // A name with a typing error stays in the SMS as it is. Say so.
     if (data.unknownNames?.length) {

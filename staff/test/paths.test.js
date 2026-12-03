@@ -17,7 +17,7 @@ test('envFiles: the data folder first, the developer .env second', t => {
 
 // Linux: the documents folder of the desktop (specs O3). A Bulgarian
 // desktop names it "Документи".
-import { documentsDir, xdgDocumentsDir } from '../lib/paths.js';
+import { DATA_DIR_NAME, OLD_DATA_DIR_NAME, dataDirName, documentsDir, xdgDocumentsDir } from '../lib/paths.js';
 
 const HOME = path.join(path.sep, 'home', 'servis');
 const CONFIG = path.join(HOME, '.config', 'user-dirs.dirs');
@@ -59,6 +59,22 @@ test('documentsDir: Linux reads XDG_CONFIG_HOME when it is set', () => {
 
 test('documentsDir: Linux with no user-dirs.dirs uses Documents', () => {
   assert.equal(linux(), path.join(HOME, 'Documents'));
+});
+
+// specs D35: the product name, but an old install keeps its folder.
+test('dataDirName: the product name; the old name only while it has the data', () => {
+  const docs = path.join(HOME, 'Documents');
+  const file = name => path.join(docs, name, 'клиенти.xlsx');
+  const has = files => f => files.includes(f);
+  assert.equal(DATA_DIR_NAME, 'ГТП-Напомняне');
+  assert.equal(dataDirName(docs, has([])), DATA_DIR_NAME);
+  assert.equal(dataDirName(docs, has([file(OLD_DATA_DIR_NAME)])), OLD_DATA_DIR_NAME);
+  assert.equal(dataDirName(docs, has([file(OLD_DATA_DIR_NAME), file(DATA_DIR_NAME)])), DATA_DIR_NAME);
+});
+
+test('documentsDir: Linux keeps a data file of the new name in Documents', () => {
+  const file = path.join(HOME, 'Documents', DATA_DIR_NAME, 'клиенти.xlsx');
+  assert.equal(linux({ files: { [CONFIG]: BG_DIRS, [file]: '' } }), path.join(HOME, 'Documents'));
 });
 
 test('documentsDir: Linux keeps an old data file in Documents', () => {

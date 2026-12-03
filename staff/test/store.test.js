@@ -46,6 +46,7 @@ function sample() {
       customer(2, { lastServiceDate: '2024-02-29', smsSentAt: '2026-03-19T21:21:01' }),
       customer(3, { address: '', lastServiceDate: '2026-03-29' }),
     ],
+    businessName: 'Автосервиз Тест',
     smsTemplate: 'Тест {{carPlate}} {{serviceDate}}',
     smsPricePerSegment: 0.2,
     weeklyDaysOff: [0, 1],
@@ -77,6 +78,7 @@ test('a missing file is created with all sheets and headers', async t => {
   const data = await readData();
   assert.deepEqual(data.customers, []);
   assert.equal(data.smsTemplate, DEFAULT_TEMPLATE);
+  assert.equal(data.businessName, '');
   assert.equal(data.smsPricePerSegment, DEFAULT_PRICE);
   assert.deepEqual(data.weeklyDaysOff, [0, 1]);
   assert.deepEqual(data.holidays, []);

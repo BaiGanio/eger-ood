@@ -210,6 +210,7 @@ if (fileExists) await fs.rm(file);
 
 await writeData({
   customers,
+  businessName: 'Автосервиз Тест',
   smsTemplate: DEFAULT_TEMPLATE,
   smsPricePerSegment: DEFAULT_PRICE,
   weeklyDaysOff: DEFAULT_WEEKLY_DAYS_OFF,
