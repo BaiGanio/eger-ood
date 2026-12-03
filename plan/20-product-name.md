@@ -21,7 +21,7 @@ Rule: `specs.md` D35. Owner request, 2026-12-03: the staff app is sold to many s
 - [x] Help pages (text) and `staff/ИНСТРУКЦИЯ.md`.
 - [x] `tools/make-test-data.js`: shop name "Автосервиз Тест".
 - [x] Tests, both time zones (233).
-- [ ] Help screenshots: make them again (`tools/guide-shots.mjs`); they still show "ЕГЕР ООД" and the old icon.
+- [x] Help screenshots: made again with `tools/guide-shots.mjs` (22 pictures, test shop "Автосервиз Тест").
 
 ## Owner checks
 
