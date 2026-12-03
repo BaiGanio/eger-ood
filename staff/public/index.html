@@ -336,9 +336,10 @@
               <textarea class="form-control font-monospace" id="sms-template-input"
                         rows="5" maxlength="500"></textarea>
 
+              <!-- {{име}} and {{телефон}} still work in the text; their buttons are hidden (owner, 2026-12-03). -->
               <div class="mt-2 d-flex flex-wrap gap-1 align-items-center" id="var-chips">
                 <span class="text-muted me-1" style="font-size:11px;">Променливи:</span>
-                <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
+                <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip d-none"
                         data-var="{{име}}">{{име}}</button>
                 <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
                         data-var="{{модел}}">{{модел}}</button>
@@ -346,7 +347,7 @@
                         data-var="{{номер}}">{{номер}}</button>
                 <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
                         data-var="{{дата}}">{{дата}}</button>
-                <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
+                <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip d-none"
                         data-var="{{телефон}}">{{телефон}}</button>
                 <button type="button" class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 var-chip"
                         data-var="{{фирма}}">{{фирма}}</button>
