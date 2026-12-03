@@ -39,6 +39,13 @@ function customer(n, extra = {}) {
   };
 }
 
+/** Inspection rules: the first months of each type, and the laws { type: [[from, months]] }. */
+function rules(first = {}, laws = {}) {
+  const months = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12, new: 36, ...first };
+  return Object.fromEntries(Object.entries(months).map(([type, m]) =>
+    [type, [{ from: null, months: m }, ...(laws[type] ?? []).map(([from, n]) => ({ from, months: n }))]]));
+}
+
 function sample() {
   return {
     customers: [
@@ -46,7 +53,7 @@ function sample() {
       customer(2, { lastServiceDate: '2024-02-29', smsSentAt: '2026-03-19T21:21:01' }),
       customer(3, { address: '', lastServiceDate: '2026-03-29' }),
     ],
-    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 12 },
+    inspectionRules: rules({ truck: 24 }, { bus: [['2027-01-01', 12]] }),
     reminderDaysBefore: 7,
     businessName: 'Автосервиз Тест',
     smsTemplate: 'Тест {{carPlate}} {{serviceDate}}',
@@ -699,57 +706,84 @@ test('Excel: an empty type is a car and SMS; small letters work; an unknown word
 
 // ─── Inspection times in "Настройки" (specs D37) ────────────────────────────
 
-test('a new file has the inspection times with their defaults, one row each', async t => {
-  await freshFolder(t);
-  const data = await readData();
-  assert.deepEqual(data.inspectionMonths, { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 });
-  assert.equal(data.reminderDaysBefore, 7);
+const settingRows = async () => {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(dataFile());
   const rows = [];
   wb.getWorksheet(SHEETS.settings).eachRow(row => rows.push([row.getCell(1).value, row.getCell(2).value]));
+  return rows;
+};
+
+test('a new file has the inspection times with their defaults, one row each', async t => {
+  await freshFolder(t);
+  const data = await readData();
+  assert.deepEqual(data.inspectionRules, rules());
+  assert.equal(data.reminderDaysBefore, 7);
+  const rows = await settingRows();
   assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Автобус' && v === 6));
   assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Трактор' && v === 12));
   assert.ok(rows.some(([k, v]) => k === 'Дни от напомнянето до изтичането' && v === 7));
 });
 
-test('the inspection times: a save and a read give them back; the dates follow', async t => {
+test('a law is a row with its date; a save and a read give it back; the dates follow the inspection day', async t => {
   await freshFolder(t);
-  const today = localDateText();
   await writeData({ ...sample(), customers: [
-    customer(1, { vehicleType: 'truck', lastServiceDate: '2026-01-15' }),
-    customer(2, { vehicleType: 'bus', lastServiceDate: '2026-01-15' }),
-  ], inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 12, truck: 24, tractor: 12 }, reminderDaysBefore: 10 });
+    customer(1, { vehicleType: 'bus', lastServiceDate: '2026-12-10' }),
+    customer(2, { vehicleType: 'bus', lastServiceDate: '2027-01-01' }),
+    customer(3, { vehicleType: 'truck', lastServiceDate: '2026-01-15' }),
+  ], reminderDaysBefore: 10 });
+  const rows = await settingRows();
+  assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Автобус от 01.01.2027' && v === 12));
   const read = await readData();
-  assert.equal(read.inspectionMonths.bus, 12);
-  assert.equal(read.inspectionMonths.truck, 24);
+  assert.deepEqual(read.inspectionRules, rules({ truck: 24 }, { bus: [['2027-01-01', 12]] }));
   assert.equal(read.reminderDaysBefore, 10);
-  const [truck, bus] = read.customers.map(c => withComputed(c, read, today));
+  const [before, after, truck] = read.customers.map(c => withComputed(c, read, '2026-12-01'));
+  assert.equal(before.nextServiceDate, '2027-06-10');
+  assert.equal(after.nextServiceDate, '2028-01-01');
   assert.equal(truck.nextServiceDate, '2028-01-15');
-  assert.equal(bus.nextServiceDate, '2027-01-15');
-  // The grey column in the file shows the same date.
+  // The grey column in the file shows the same dates.
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(dataFile());
   const ws = wb.getWorksheet(SHEETS.customers);
-  assert.equal(excelDateToText(ws.getRow(2).getCell(columnOf(ws, 'Следващ преглед')).value), '2028-01-15');
+  const col = columnOf(ws, 'Следващ преглед');
+  assert.equal(excelDateToText(ws.getRow(2).getCell(col).value), '2027-06-10');
+  assert.equal(excelDateToText(ws.getRow(3).getCell(col).value), '2028-01-01');
 });
 
-test('the inspection times: a hand edit in Excel counts; a bad value is a problem and the default stays', async t => {
+test('a removed law goes away from the file; the other rows stay', async t => {
+  await freshFolder(t);
+  await writeData(sample());
+  await writeData({ ...sample(), inspectionRules: rules({ truck: 24 }, { tractor: [['2027-06-01', 24]] }) });
+  const rows = await settingRows();
+  assert.ok(!rows.some(([k]) => String(k).includes('Автобус от')));
+  assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Трактор от 01.06.2027' && v === 24));
+  const read = await readData();
+  assert.deepEqual(read.inspectionRules, rules({ truck: 24 }, { tractor: [['2027-06-01', 24]] }));
+  assert.equal(read.smsTemplate, sample().smsTemplate);
+  assert.equal(read.businessName, sample().businessName);
+});
+
+test('the inspection times: a hand edit in Excel counts; a bad value is a problem and is not used', async t => {
   await freshFolder(t);
   await writeData({ ...sample(), customers: [customer(1, { vehicleType: 'bus', lastServiceDate: '2026-01-15' })] });
   await editInExcel(wb => {
-    wb.getWorksheet(SHEETS.settings).eachRow(row => {
+    const ws = wb.getWorksheet(SHEETS.settings);
+    ws.eachRow(row => {
       const key = row.getCell(1).value;
       if (key === 'Месеца до следващ преглед: Автобус') row.getCell(2).value = '12';
       if (key === 'Месеца до следващ преглед: Трактор') row.getCell(2).value = 'шест';
       if (key === 'Дни от напомнянето до изтичането') row.getCell(2).value = 0;
     });
+    // A law typed by hand, and three with a mistake.
+    ws.addRow(['Месеца до следващ преглед: джип от 1.3.2027', 24]);
+    ws.addRow(['Месеца до следващ преглед: Лодка от 01.03.2027', 24]);
+    ws.addRow(['Месеца до следващ преглед: Камион от 31.02.2027', 24]);
+    ws.addRow(['Месеца до следващ преглед: Камион от 01.03.2027', 0]);
   });
   const read = await readData();
-  assert.equal(read.inspectionMonths.bus, 12);
-  assert.equal(read.inspectionMonths.tractor, 12);
+  assert.deepEqual(read.inspectionRules, rules({ truck: 24, bus: 12 }, { bus: [['2027-01-01', 12]], jeep: [['2027-03-01', 24]] }));
   assert.equal(read.reminderDaysBefore, 7);
-  assert.equal(read.problems.length, 2);
+  assert.equal(read.problems.length, 5);
   assert.ok(read.problems.every(p => p.sheet === SHEETS.settings && p.usesDefault));
   assert.equal(withComputed(read.customers[0], read, '2026-06-01').nextServiceDate, '2027-01-15');
 });
@@ -767,17 +801,13 @@ test('an old file with no inspection rows loads the defaults and gets the rows o
     for (const n of drop.reverse()) ws.spliceRows(n, 1);
   });
   const old = await readData();
-  assert.deepEqual(old.inspectionMonths, { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 });
+  assert.deepEqual(old.inspectionRules, rules());
   assert.equal(old.reminderDaysBefore, 7);
   assert.deepEqual(old.problems, []);
   await writeData(old);
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.readFile(dataFile());
-  let count = 0;
-  wb.getWorksheet(SHEETS.settings).eachRow(row => {
-    if (String(row.getCell(1).value).startsWith('Месеца до следващ преглед')) count++;
-  });
-  assert.equal(count, 6);
+  const rows = await settingRows();
+  assert.equal(rows.filter(([k]) => String(k).startsWith('Месеца до следващ преглед')).length, 7);
+  assert.ok(rows.some(([k, v]) => k === 'Месеца до следващ преглед: Нов (първи преглед)' && v === 36));
 });
 
 test('the status in the file is "Обадено" after a call', async t => {

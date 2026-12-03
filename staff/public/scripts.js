@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function init() {
-  renderInspectionRows();
+  showInspectionSettings({});
   await Promise.all([loadCustomers(), loadTemplate(), loadHolidays(), loadDataFile(), loadInspectionSettings(), checkServer()]);
 }
 
@@ -137,6 +137,7 @@ const ACTIONS = {
   previewSms, closeSmsPreviewModal, confirmSend, markCalled, deleteCustomer,
   saveTemplate, showCardList, showAllCustomers, setPeriod,
   toggleVehicleFilter, toggleNewFilter, pickVehicle, pickNew, saveInspectionSettings,
+  addInspectionRule, removeInspectionRule,
   closeBanner, goToPage, changeCalMonth, toggleDay, checkHolidaysNow,
   toggleHelpMenu, openDataFolder,
 };
@@ -838,6 +839,15 @@ async function saveCustomer() {
     return;
   }
 
+  // A new vehicle with a new date: was it the first inspection? Then it is
+  // not new any more, and the next one goes by the months of its type (specs D37).
+  const before = id ? customers.find(c => c.id === id) : null;
+  if (before?.isNew && body.isNew && body.lastServiceDate !== before.lastServiceDate) {
+    if (await ask('Това ли е първият преглед на новия автомобил? „Да“ маха „Нов“: следващите прегледи са по срока на вида му.', 'Да, първият преглед')) {
+      body.isNew = false;
+    }
+  }
+
   // Twilio needs the country code. The staff often type the number with 0.
   const e164 = bulgarianToE164(body.phone);
   if (e164) {
@@ -866,27 +876,100 @@ async function saveCustomer() {
 }
 
 // ─── Inspection times (specs D37) ─────────────────────────────────────
-// One row for each vehicle type: icon, name, months. The server checks the
-// numbers again (lib/validate.js, checkInspectionSettings).
+// One row for each vehicle type: icon, name, the months of the first rule,
+// and the rules of new laws ("→ 12 месеца за прегледи от 01.01.2027"). A new
+// law does not move the dates of the inspections before its date. The server
+// checks the numbers again (lib/validate.js, checkInspectionSettings).
+// The starting values, as in lib/reminders.js. The page shows them at once,
+// so the fields are never empty, also before the server answers.
+const DEFAULT_RULE_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12, new: 36 };
+const defaultRules = () => Object.fromEntries(
+  Object.entries(DEFAULT_RULE_MONTHS).map(([key, months]) => [key, [{ from: null, months }]]));
+let inspectionRules = defaultRules();
+
+// The rows of the card: the vehicle types, then "Нов" (the first inspection
+// of a new vehicle, for every type).
+const RULE_ROWS = () => [
+  ...Object.entries(VEHICLES).map(([key, v]) => [key, v.name, `<span class="vt-svg vt-big vt-${key}" aria-hidden="true"></span>`]),
+  ['new', 'Нов (първи преглед)', '<i class="bi bi-star fs-4 text-info"></i>'],
+];
+
 function renderInspectionRows() {
-  document.getElementById('inspection-rows').innerHTML = Object.entries(VEHICLES).map(([key, v]) => `
-    <tr>
-      <td style="width:56px;"><span class="vt-svg vt-big vt-${key}" aria-hidden="true"></span></td>
-      <td class="text-nowrap"><label for="f-months-${key}" class="mb-0">${v.name}</label></td>
-      <td style="width:150px;">
-        <div class="input-group input-group-sm">
-          <input type="number" class="form-control" id="f-months-${key}" min="1" max="60" step="1" />
+  const dated = rules => (rules ?? []).filter(r => r.from !== null);
+  document.getElementById('inspection-rows').innerHTML = RULE_ROWS().map(([key, name, icon]) => {
+    const v = { name };
+    const laws = dated(inspectionRules[key]).map((rule, i) => `
+      <div class="d-flex align-items-center gap-2 flex-wrap mt-1" data-rule="${key}">
+        <i class="bi bi-arrow-right text-muted"></i>
+        <div class="input-group input-group-sm" style="width:130px;">
+          <input type="number" class="form-control" min="1" max="60" step="1" data-rule-months value="${rule.months ?? ''}"
+                 aria-label="${v.name}: нови месеци" />
           <span class="input-group-text">месеца</span>
         </div>
+        <span class="small text-muted">за прегледи от</span>
+        <input type="date" class="form-control form-control-sm" style="width:150px;" data-rule-from value="${rule.from ?? ''}"
+               aria-label="${v.name}: от дата" />
+        <button type="button" class="btn btn-sm btn-link text-danger p-0" data-action="removeInspectionRule"
+                data-arg="${key}:${i}" title="Махни този срок" aria-label="Махни този срок"><i class="bi bi-x-lg"></i></button>
+      </div>`).join('');
+    return `
+    <tr>
+      <td style="width:56px;" class="text-center">${icon}</td>
+      <td class="text-nowrap"><label for="f-months-${key}" class="mb-0">${v.name}</label></td>
+      <td>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <div class="input-group input-group-sm flex-nowrap" style="width:130px;">
+            <input type="number" class="form-control" id="f-months-${key}" min="1" max="60" step="1"
+                   value="${inspectionRules[key]?.find(r => r.from === null)?.months ?? ''}" />
+            <span class="input-group-text">месеца</span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" data-action="addInspectionRule" data-arg="${key}">
+            <i class="bi bi-plus-lg me-1"></i>Нов срок
+          </button>
+        </div>
+        ${laws}
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+}
+
+// The rules as the fields show them now. A field with no number gives 0 and
+// a field with no date gives null: the server refuses them with a clear text.
+function readInspectionRules() {
+  return Object.fromEntries(RULE_ROWS().map(([key]) => {
+    const first = { from: null, months: Number(document.getElementById(`f-months-${key}`).value) };
+    const laws = [...document.querySelectorAll(`[data-rule="${key}"]`)].map(row => ({
+      from: row.querySelector('[data-rule-from]').value || null,
+      months: Number(row.querySelector('[data-rule-months]').value),
+    }));
+    return [key, [first, ...laws]];
+  }));
+}
+
+// "Нов срок": an empty rule; the staff type the months and the date.
+function addInspectionRule(key) {
+  if (!Object.hasOwn(DEFAULT_RULE_MONTHS, key)) return;
+  inspectionRules = readInspectionRules();
+  inspectionRules[key].push({ from: '', months: '' });
+  renderInspectionRows();
+}
+
+// The red ×: the rule goes away from the page; "Запази сроковете" saves it.
+function removeInspectionRule(arg) {
+  const [key, index] = String(arg).split(':');
+  if (!Object.hasOwn(DEFAULT_RULE_MONTHS, key)) return;
+  inspectionRules = readInspectionRules();
+  const first = inspectionRules[key][0];
+  const laws = inspectionRules[key].slice(1);
+  laws.splice(Number(index), 1);
+  inspectionRules[key] = [first, ...laws];
+  renderInspectionRows();
 }
 
 function showInspectionSettings(data) {
-  for (const key of Object.keys(VEHICLES)) {
-    document.getElementById(`f-months-${key}`).value = data.inspectionMonths?.[key] ?? '';
-  }
-  document.getElementById('f-reminder-days').value = data.reminderDaysBefore ?? '';
+  inspectionRules = { ...defaultRules(), ...data.inspectionRules };
+  renderInspectionRows();
+  document.getElementById('f-reminder-days').value = data.reminderDaysBefore ?? 7;
 }
 
 async function loadInspectionSettings() {
@@ -898,16 +981,13 @@ async function loadInspectionSettings() {
 }
 
 async function saveInspectionSettings() {
-  // A number field gives '' for a text that is not a number; Number('') is 0,
-  // so the server refuses it with a clear message.
-  const whole = id => Number(document.getElementById(id).value);
   const body = {
-    inspectionMonths: Object.fromEntries(Object.keys(VEHICLES).map(key => [key, whole(`f-months-${key}`)])),
-    reminderDaysBefore: whole('f-reminder-days'),
+    inspectionRules: readInspectionRules(),
+    reminderDaysBefore: Number(document.getElementById('f-reminder-days').value),
   };
   try {
     showInspectionSettings(await api('PUT', '/api/inspection-settings', body));
-    toast('Сроковете са запазени! Датите на клиентите са сменени.', 'success');
+    toast('Сроковете са запазени!', 'success');
     await loadCustomers();
   } catch (e) {
     toast('Грешка при запазване: ' + e.message, 'danger');

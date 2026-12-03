@@ -26,8 +26,8 @@ import { normalizePlate } from '../public/sms-text.js';
 // One phone rule for a row of the Excel file and for a request.
 import { PHONE, plateKey } from './validate.js';
 import {
-  DEFAULT_CONTACT, DEFAULT_VEHICLE, INSPECTION_MONTHS, MONTHS_MAX, MONTHS_MIN, REMINDER_DAYS_BEFORE,
-  REMINDER_DAYS_MAX, REMINDER_DAYS_MIN, VEHICLE_TYPES, withComputed,
+  DEFAULT_CONTACT, DEFAULT_VEHICLE, MONTHS_MAX, MONTHS_MIN, REMINDER_DAYS_BEFORE,
+  REMINDER_DAYS_MAX, REMINDER_DAYS_MIN, RULE_KEYS, defaultInspectionRules, withComputed,
 } from './reminders.js';
 
 // ─── Defaults (their one home) ───────────────────────────────────────────────
@@ -102,12 +102,28 @@ export function statusName(customer) {
   return STATUS_NAMES[customer.status];
 }
 
-// The months of each vehicle type have one row each: "months:<type>" (specs D37).
+// The months of each vehicle type (specs D37). The first rule has one row,
+// "Месеца до следващ преглед: <вид>" (field "months:<type>"). A rule of a new
+// law has its start date in the name: "Месеца до следващ преглед: <вид> от
+// ДД.ММ.ГГГГ". It counts for the inspections on that day or later.
 const monthsKey = type => `months:${type}`;
+// The names of the rules in the file: the vehicle types and "Нов".
+const RULE_NAMES = { ...VEHICLE_NAMES, new: 'Нов (първи преглед)' };
+const RULE_ROW = /^Месеца до следващ преглед:\s*(.+?)\s+от\s+(\S+)\s*$/i;
+
+/** "ДД.ММ.ГГГГ" → "YYYY-MM-DD", or null. */
+function dottedDate(text) {
+  const m = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text);
+  if (!m) return null;
+  const date = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return isDateText(date) ? date : null;
+}
+
+const ruleRowName = (type, from) => `${SETTING_KEYS[monthsKey(type)]} от ${from.slice(8, 10)}.${from.slice(5, 7)}.${from.slice(0, 4)}`;
 
 const SETTING_KEYS = {
-  ...Object.fromEntries(VEHICLE_TYPES.map(type =>
-    [monthsKey(type), `Месеца до следващ преглед: ${VEHICLE_NAMES[type]}`])),
+  ...Object.fromEntries(RULE_KEYS.map(key =>
+    [monthsKey(key), `Месеца до следващ преглед: ${RULE_NAMES[key]}`])),
   reminderDaysBefore: 'Дни от напомнянето до изтичането',
   businessName: 'Име на фирмата',
   smsTemplate: 'SMS шаблон',
@@ -252,7 +268,9 @@ function addSettingsSheet(wb) {
   ws.addRow([SETTING_KEYS.weeklyDaysOff, formatWeeklyDaysOff(DEFAULT_WEEKLY_DAYS_OFF)]);
   ws.addRow([SETTING_KEYS.businessName, '']);
   ws.addRow([SETTING_KEYS.reminderDaysBefore, REMINDER_DAYS_BEFORE]);
-  for (const type of VEHICLE_TYPES) ws.addRow([SETTING_KEYS[monthsKey(type)], INSPECTION_MONTHS[type]]);
+  const firstRules = defaultInspectionRules();
+  for (const key of RULE_KEYS) ws.addRow([SETTING_KEYS[monthsKey(key)], firstRules[key][0].months]);
+  // A rule of a new law is a row like "Месеца до следващ преглед: Автобус от 01.01.2027".
   return ws;
 }
 
@@ -506,7 +524,7 @@ function formatWeeklyDaysOff(days) {
 
 function readSettings(wb, problems) {
   const settings = {
-    inspectionMonths: { ...INSPECTION_MONTHS },
+    inspectionRules: defaultInspectionRules(),
     reminderDaysBefore: REMINDER_DAYS_BEFORE,
     businessName: '',
     smsTemplate: DEFAULT_TEMPLATE,
@@ -516,6 +534,7 @@ function readSettings(wb, problems) {
   };
   const ws = wb.getWorksheet(SHEETS.settings);
   const rowByKey = {};
+  const ruleRows = [];
   let lastRow = 1;
   if (!ws) return { settings, layout: null };
 
@@ -526,6 +545,12 @@ function readSettings(wb, problems) {
   ws.eachRow((row, rowNumber) => {
     lastRow = rowNumber;
     const key = cellText(row.getCell(1));
+    const rule = RULE_ROW.exec(key);
+    if (rule) {
+      ruleRows.push(rowNumber);
+      readRuleRow(rowNumber, key, rule, row.getCell(2));
+      return;
+    }
     const field = Object.keys(SETTING_KEYS).find(f => sameText(SETTING_KEYS[f], key));
     if (!field || rowByKey[field]) return;
     rowByKey[field] = rowNumber;
@@ -537,8 +562,8 @@ function readSettings(wb, problems) {
       const type = field.slice('months:'.length);
       const months = parseWhole(plainValue(valueCell), MONTHS_MIN, MONTHS_MAX);
       if (months === null) {
-        bad(rowNumber, `„${key}“ трябва да е цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}. Използва се ${INSPECTION_MONTHS[type]}.`);
-      } else settings.inspectionMonths[type] = months;
+        bad(rowNumber, `„${key}“ трябва да е цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}. Използва се ${settings.inspectionRules[type][0].months}.`);
+      } else settings.inspectionRules[type][0].months = months;
     } else if (field === 'reminderDaysBefore') {
       const days = parseWhole(plainValue(valueCell), REMINDER_DAYS_MIN, REMINDER_DAYS_MAX);
       if (days === null) {
@@ -564,7 +589,23 @@ function readSettings(wb, problems) {
     }
   });
 
-  return { settings, layout: { ws, rowByKey, lastRow } };
+  for (const rules of Object.values(settings.inspectionRules)) {
+    rules.sort((a, b) => (a.from ?? '').localeCompare(b.from ?? ''));
+  }
+  return { settings, layout: { ws, rowByKey, ruleRows, lastRow } };
+
+  // A rule of a new law. A row with a mistake is left out, and the banner says so.
+  function readRuleRow(rowNumber, key, [, typeName, fromText], valueCell) {
+    const type = RULE_KEYS.find(t => sameText(RULE_NAMES[t], typeName));
+    const from = dottedDate(fromText);
+    const months = parseWhole(plainValue(valueCell), MONTHS_MIN, MONTHS_MAX);
+    const skip = reason => bad(rowNumber, `„${key}“: ${reason} Редът не се използва.`);
+    if (!type) return skip(`непознат вид. Видовете са ${Object.values(RULE_NAMES).map(n => `„${n}“`).join(', ')}.`);
+    if (!from) return skip('датата трябва да е във вида ДД.ММ.ГГГГ.');
+    if (months === null) return skip(`месеците трябва да са цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}.`);
+    if (settings.inspectionRules[type].some(r => r.from === from)) return skip('има друг ред за същия вид и дата.');
+    settings.inspectionRules[type].push({ from, months });
+  }
 }
 
 function readHolidays(wb, problems) {
@@ -693,9 +734,24 @@ function applySettings(layout, parsed, data) {
   };
   put('businessName', data.businessName || null);
   put('reminderDaysBefore', data.reminderDaysBefore);
-  for (const type of VEHICLE_TYPES) {
-    const months = data.inspectionMonths[type];
-    put(monthsKey(type), months, parsed.inspectionMonths[type] === months);
+  const base = rules => rules.find(r => r.from === null)?.months;
+  const dated = rules => rules.filter(r => r.from !== null);
+  for (const type of RULE_KEYS) {
+    const months = base(data.inspectionRules[type]);
+    put(monthsKey(type), months, base(parsed.inspectionRules[type]) === months);
+  }
+  // The rules of new laws: written again, all of them, when one changed.
+  const datedOf = rules => JSON.stringify(RULE_KEYS.map(type => dated(rules[type])));
+  if (datedOf(parsed.inspectionRules) !== datedOf(data.inspectionRules)) {
+    for (const rowNumber of [...layout.ruleRows].sort((a, b) => b - a)) ws.spliceRows(rowNumber, 1);
+    lastRow -= layout.ruleRows.length;
+    for (const type of RULE_KEYS) {
+      for (const rule of dated(data.inspectionRules[type])) {
+        const row = ws.getRow(++lastRow);
+        row.getCell(1).value = ruleRowName(type, rule.from);
+        row.getCell(2).value = rule.months;
+      }
+    }
   }
   put('smsTemplate', data.smsTemplate);
   put('smsPricePerSegment', data.smsPricePerSegment);
@@ -901,7 +957,7 @@ async function applyPendingSends(data) {
 
 /**
  * Reads the file fresh. Returns
- * `{ customers, inspectionMonths, reminderDaysBefore, businessName, smsTemplate,
+ * `{ customers, inspectionRules, reminderDaysBefore, businessName, smsTemplate,
  *   smsPricePerSegment, weeklyDaysOff, holidays,
  *   officialHolidays, holidayCheckDate, problems }`.
  * `problems` is a list of `{ sheet, row, reason }` for the rows that did not load.
@@ -969,13 +1025,13 @@ async function writeDataNow(data) {
   const holidays = data.holidays ?? parsed.holidays;
   const official = data.officialHolidays ?? parsed.officialHolidays;
   const weeklyDaysOff = data.weeklyDaysOff ?? parsed.weeklyDaysOff;
-  const inspectionMonths = { ...parsed.inspectionMonths, ...data.inspectionMonths };
+  const inspectionRules = data.inspectionRules ?? parsed.inspectionRules;
   const reminderDaysBefore = data.reminderDaysBefore ?? parsed.reminderDaysBefore;
 
   applyCustomers(layout.customers, data.customers ?? [],
-    { weeklyDaysOff, holidays, officialHolidays: official, inspectionMonths, reminderDaysBefore }, localDateText());
+    { weeklyDaysOff, holidays, officialHolidays: official, inspectionRules, reminderDaysBefore }, localDateText());
   applySettings(layout.settings, parsed, {
-    inspectionMonths,
+    inspectionRules,
     reminderDaysBefore,
     businessName: data.businessName ?? parsed.businessName,
     smsTemplate: data.smsTemplate ?? parsed.smsTemplate,

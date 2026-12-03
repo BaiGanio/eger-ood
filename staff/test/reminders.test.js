@@ -167,26 +167,66 @@ test('a bus has 6 months to the next inspection; a car and a jeep have 1 year', 
 
 // ─── Inspection times of "Настройки" (specs D37) ─────────────────────────────
 
+const BUS_LAW = { inspectionRules: { bus: [{ from: null, months: 6 }, { from: '2027-01-01', months: 12 }] } };
+
 test('truck and tractor are types: 12 months by default', () => {
   assert.equal(nextServiceDate('2026-04-13', 'truck'), '2027-04-13');
   assert.equal(nextServiceDate('2026-04-13', 'tractor'), '2027-04-13');
 });
 
-test('the months of "Настройки" win over the defaults, for each type', () => {
-  const own = { inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 24, truck: 6, tractor: 36 } };
+test('the first rule of "Настройки" wins over the default, for each type', () => {
+  const own = { inspectionRules: {
+    bus: [{ from: null, months: 12 }], electric: [{ from: null, months: 24 }],
+    truck: [{ from: null, months: 6 }], tractor: [{ from: null, months: 36 }],
+  } };
   assert.equal(nextServiceDate('2026-04-13', 'bus', own), '2027-04-13');
   assert.equal(nextServiceDate('2026-04-13', 'electric', own), '2028-04-13');
   assert.equal(nextServiceDate('2026-04-13', 'truck', own), '2026-10-13');
   assert.equal(nextServiceDate('2026-04-13', 'tractor', own), '2029-04-13');
-  // An unknown type counts as a car, with the car's months.
-  assert.equal(nextServiceDate('2026-04-13', 'boat', { inspectionMonths: { car: 6 } }), '2026-10-13');
+  // An unknown type counts as a car, with the car's rule.
+  assert.equal(nextServiceDate('2026-04-13', 'boat', { inspectionRules: { car: [{ from: null, months: 6 }] } }), '2026-10-13');
 });
 
-test('a bad or missing month value falls back to the default of the type', () => {
+test('a new law counts only for the inspections on its date or later', () => {
+  // The owner's example: 6 → 12 months for a bus from 01.01.2027.
+  assert.equal(nextServiceDate('2026-12-10', 'bus', BUS_LAW), '2027-06-10');   // before: old rule
+  assert.equal(nextServiceDate('2026-12-31', 'bus', BUS_LAW), '2027-06-30');
+  assert.equal(nextServiceDate('2027-01-01', 'bus', BUS_LAW), '2028-01-01');   // on the day: new rule
+  assert.equal(nextServiceDate('2027-03-05', 'bus', BUS_LAW), '2028-03-05');
+  // Other types do not change.
+  assert.equal(nextServiceDate('2027-03-05', 'car', BUS_LAW), '2028-03-05');
+});
+
+test('two laws: each inspection takes the last law that started on or before it', () => {
+  const two = { inspectionRules: { truck: [
+    { from: '2028-01-01', months: 24 }, { from: null, months: 12 }, { from: '2027-01-01', months: 6 },
+  ] } };
+  assert.equal(inspectionMonths('truck', '2026-06-01', two), 12);
+  assert.equal(inspectionMonths('truck', '2027-06-01', two), 6);
+  assert.equal(inspectionMonths('truck', '2028-06-01', two), 24);
+});
+
+test('a bad month value or a bad rule is left out', () => {
   for (const bad of [0, 61, 6.5, '12', null, undefined]) {
-    assert.equal(inspectionMonths('bus', { inspectionMonths: { bus: bad } }), 6, String(bad));
+    assert.equal(inspectionMonths('bus', '2027-03-05', { inspectionRules: { bus: [{ from: null, months: bad }] } }), 6, String(bad));
   }
-  assert.equal(inspectionMonths('bus', {}), 6);
+  assert.equal(inspectionMonths('bus', '2027-03-05', { inspectionRules: { bus: [null, { from: 5, months: 12 }] } }), 6);
+  assert.equal(inspectionMonths('bus', '2027-03-05', {}), 6);
+});
+
+test('a new vehicle: the first inspection 36 months after the registration, for every type', () => {
+  assert.equal(nextServiceDate('2026-04-13', 'car', {}, true), '2029-04-13');
+  assert.equal(nextServiceDate('2026-04-13', 'bus', {}, true), '2029-04-13');
+  const c = withComputed(customer({ isNew: true, lastServiceDate: '2026-04-13' }), SETTINGS, '2026-11-18');
+  assert.equal(c.nextServiceDate, '2029-04-13');
+  // After the first inspection the vehicle is not new: the months of its type.
+  const after = withComputed(customer({ isNew: false, lastServiceDate: '2029-04-10' }), SETTINGS, '2029-04-10');
+  assert.equal(after.nextServiceDate, '2030-04-10');
+  // "Нов" has its own rules and laws in "Настройки".
+  const law = { inspectionRules: { new: [{ from: null, months: 36 }, { from: '2027-01-01', months: 48 }] } };
+  assert.equal(nextServiceDate('2026-12-31', 'car', law, true), '2029-12-31');
+  assert.equal(nextServiceDate('2027-01-01', 'car', law, true), '2031-01-01');
+  assert.equal(sendBlock(customer({ isNew: true, lastServiceDate: '2024-01-01' }), '2026-11-18', SETTINGS), null);
 });
 
 test('the reminder days of "Настройки": N days before, moved to a work day', () => {
@@ -199,24 +239,26 @@ test('the reminder days of "Настройки": N days before, moved to a work 
   assert.equal(nextReminderDate('2026-11-24', { ...SETTINGS, reminderDaysBefore: 'x' }), '2026-11-17');
 });
 
-test('withComputed and the send check use the months of "Настройки"', () => {
-  // A bus inspected on 24.05.2026: with 6 months it expired on 24.11.2026.
+test('a new law does not move a saved bus: status and the send check stay', () => {
+  // Inspected 24.05.2026 (before the law): expiry 24.11.2026, as before.
   const bus = customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24' });
-  assert.equal(sendBlock(bus, '2026-11-25', SETTINGS), 'EXPIRED');
-  // With 12 months it is not expired, and the status follows.
-  const twelve = { ...SETTINGS, inspectionMonths: { bus: 12 } };
-  assert.equal(sendBlock(bus, '2026-11-25', twelve), null);
-  const view = withComputed(bus, twelve, '2026-11-25');
-  assert.equal(view.nextServiceDate, '2027-05-24');
-  assert.equal(view.status, 'pending');
-  const caller = { ...bus, contactBy: 'call' };
-  assert.equal(callBlock(caller, '2026-11-25', SETTINGS), 'EXPIRED');
-  assert.equal(callBlock(caller, '2026-11-25', twelve), null);
+  const settings = { ...SETTINGS, ...BUS_LAW };
+  assert.equal(withComputed(bus, settings, '2026-11-18').nextServiceDate, '2026-11-24');
+  assert.equal(sendBlock(bus, '2026-11-25', settings), 'EXPIRED');
+  assert.equal(callBlock({ ...bus, contactBy: 'call' }, '2026-11-25', settings), 'EXPIRED');
+  // The next inspection, on 05.03.2027, gets the 12 months of the law.
+  const next = withComputed(startNewCycle(bus, '2027-03-05'), settings, '2027-03-05');
+  assert.equal(next.nextServiceDate, '2028-03-05');
+  assert.equal(next.status, 'pending');
 });
 
-test('a change of the months keeps the SMS mark of the cycle', () => {
-  const sent = customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24', smsSentAt: '2026-11-17T10:00:00' });
-  const view = withComputed(sent, { ...SETTINGS, inspectionMonths: { bus: 12 } }, '2026-11-25');
+test('the first rule changed (a typo fixed): the send check follows it', () => {
+  const bus = customer({ vehicleType: 'bus', lastServiceDate: '2026-05-24', smsSentAt: '2026-11-17T10:00:00' });
+  const twelve = { ...SETTINGS, inspectionRules: { bus: [{ from: null, months: 12 }] } };
+  assert.equal(sendBlock({ ...bus, smsSentAt: null }, '2026-11-25', twelve), null);
+  const view = withComputed(bus, twelve, '2026-11-25');
+  assert.equal(view.nextServiceDate, '2027-05-24');
+  // The SMS mark of the cycle stays.
   assert.equal(view.smsSentAt, '2026-11-17T10:00:00');
   assert.equal(view.status, 'sent');
 });

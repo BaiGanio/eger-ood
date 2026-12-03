@@ -21,6 +21,8 @@ const thisYear = parseDateText(today).year;
 
 /** The inspection date that expires on `expiry` (one year before it). */
 const inspectedFor = expiry => addYears(expiry, -1);
+/** The registration date of a new vehicle whose first inspection is on `expiry` (36 months, specs D37). */
+const registeredFor = expiry => addMonths(expiry, -36);
 
 /** First day on or after `from` that is the given weekday (0 = Sunday). */
 function nextWeekday(from, day) {
@@ -92,23 +94,23 @@ const customers = [
   { ...base, id: 'c092', name: 'Тест Обадено', phone: '+359880000092', contactBy: 'call',
     calledAt: `${today}T09:30:00`,
     carModel: 'Toyota Auris', carPlate: 'PB0092TT', lastServiceDate: inspectedFor(addDays(today, 4)) },
-  // 93: a new electric car ("Нов" has no effect on the dates yet).
+  // 93: a new electric car: the date is its registration, the first inspection is 36 months later.
   { ...base, id: 'c093', name: 'Тест Електромобил', phone: '+359880000093', vehicleType: 'electric', isNew: true,
-    carModel: 'Tesla Model 3', carPlate: 'PB0093TT', lastServiceDate: inspectedFor(addDays(today, 50)) },
+    carModel: 'Tesla Model 3', carPlate: 'PB0093TT', lastServiceDate: registeredFor(addDays(today, 50)) },
   // 94: a new jeep, due today.
   { ...base, id: 'c094', name: 'Тест Нов Джип', phone: '+359880000094', vehicleType: 'jeep', isNew: true,
-    carModel: 'Jeep Grand Cherokee', carPlate: 'PB0094TT', lastServiceDate: inspectedFor(addDays(today, 6)) },
+    carModel: 'Jeep Grand Cherokee', carPlate: 'PB0094TT', lastServiceDate: registeredFor(addDays(today, 6)) },
   // 95: a new bus whose owner wants a call, due today.
   { ...base, id: 'c095', name: 'Тест Нов Автобус', phone: '+359880000095', vehicleType: 'bus', isNew: true,
     contactBy: 'call',
-    carModel: 'Mercedes-Benz Intouro', carPlate: 'PB0095TT', lastServiceDate: addMonths(addDays(today, 3), -6) },
+    carModel: 'Mercedes-Benz Intouro', carPlate: 'PB0095TT', lastServiceDate: registeredFor(addDays(today, 3)) },
   // 97: a truck, due in 9 days (12 months by default, specs D37).
   { ...base, id: 'c097', name: 'Тест Камион', phone: '+359880000097', vehicleType: 'truck',
     carModel: 'Volvo FH 500', carPlate: 'PB0097TT', lastServiceDate: inspectedFor(addDays(today, 9)) },
   // 98: a new tractor whose owner wants a call.
   { ...base, id: 'c098', name: 'Тест Трактор', phone: '+359880000098', vehicleType: 'tractor', isNew: true,
     contactBy: 'call',
-    carModel: 'John Deere 6R', carPlate: 'PB0098TT', lastServiceDate: inspectedFor(addDays(today, 40)) },
+    carModel: 'John Deere 6R', carPlate: 'PB0098TT', lastServiceDate: registeredFor(addDays(today, 40)) },
   // 96: an electric car whose owner wants a call, overdue.
   { ...base, id: 'c096', name: 'Тест Електро Обаждане', phone: '+359880000096', vehicleType: 'electric',
     contactBy: 'call',
@@ -195,7 +197,10 @@ function manyCustomers() {
       isNew: i % 7 === 3,
       contactBy,
       // A bus has 6 months between inspections (specs D33).
-      lastServiceDate: vehicleType === 'bus' ? addMonths(expiry, -6) : inspectedFor(expiry),
+      // A new vehicle: its registration, 36 months before the first inspection.
+      // A bus has 6 months between inspections (specs D37).
+      lastServiceDate: i % 7 === 3 ? registeredFor(expiry)
+        : vehicleType === 'bus' ? addMonths(expiry, -6) : inspectedFor(expiry),
       smsSentAt: contactBy === 'sms' ? toldAt : null,
       calledAt: contactBy === 'call' ? toldAt : null,
     };

@@ -2,6 +2,13 @@
 
 Rule: `specs.md` D37 (and D33, section 5). Owner request, 2026-12-03: the law can change, so the staff set the months to the next inspection for each vehicle type, and the reminder days, with no new app version. Truck and tractor are new types (the old rule "no tractor" was for ЕГЕР only).
 
+## Owner feedback, 2026-12-03
+
+- [x] A change must not move the saved dates: a new law counts for the inspections on its date or later. "Нов срок" with "за прегледи от" a date (D37).
+- [x] "Нов (първи преглед)": 36 months from the first registration, for every type, with its own laws. When a "Нов" customer gets a new date, the app asks "first inspection?"; "yes" takes away "Нов".
+- [x] The page shows the starting values at once (no empty fields, no error before the server answers).
+- [x] The customer form is wider (`modal-xl`): the 6 types and "Нов" in one line.
+
 ## The rule
 
 - "Настройки" → card "Срок до следващ преглед": one row for each type (icon, name, months 1–60), and "Напомняне: N дни преди изтичането" (1–60). Button "Запази сроковете".
@@ -26,10 +33,12 @@ Rule: `specs.md` D37 (and D33, section 5). Owner request, 2026-12-03: the law ca
 
 ## Owner checks
 
-- [ ] "Настройки": the card shows 6 types and 7 days. Change "Автобус" to 12, save: a bus customer's "Следващ преглед" moves 6 months later.
+- [ ] "Настройки": the card shows 6 types, "Нов" 36 and 7 days, also right after the start.
+- [ ] "Автобус" → "Нов срок" 12 months from a date in the future, save: no date on the dashboard moves. Edit a bus with a new inspection date on or after that day: "Следващ преглед" is 12 months later.
+- [ ] Add a new car ("Нов"): "Следващ преглед" is 3 years later. Edit it with a new date: the app asks "first inspection?"; "yes": "Нов" goes away and the next one is 12 months later.
 - [ ] Type 0 or 61: a red message, nothing is saved.
 - [ ] Add a truck and a tractor: the icons are right in the form, the table and the filter.
-- [ ] Open the Excel file: sheet "Настройки" has the 7 new rows. Change a month there, reload: the dates follow.
+- [ ] Open the Excel file: sheet "Настройки" has the 8 new rows, and one row "… Автобус от ДД.ММ.ГГГГ" for the law.
 - [ ] An old file (a copy of the real file): it loads with the defaults; after the first save it has the rows.
 
 ## Done when

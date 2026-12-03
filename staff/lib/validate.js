@@ -8,7 +8,7 @@ import { isDateText } from './dates.js';
 import { normalizePlate, unknownTemplateNames } from '../public/sms-text.js';
 import {
   CONTACT_WAYS, DEFAULT_CONTACT, DEFAULT_VEHICLE, MONTHS_MAX, MONTHS_MIN, REMINDER_DAYS_MAX, REMINDER_DAYS_MIN,
-  VEHICLE_TYPES,
+  RULE_KEYS, VEHICLE_TYPES,
 } from './reminders.js';
 
 /** E.164 phone: "+", country code, 8 to 15 digits in all. */
@@ -124,26 +124,43 @@ export function checkHolidays(holidays) {
 /** Longest shop name (specs D35). A longer name makes the SMS too long. */
 export const BUSINESS_NAME_MAX = 40;
 
+/** The most rules of new laws for one vehicle type. Only a stop for a request that fills the file. */
+export const RULES_MAX = 20;
+
 /**
- * Check the inspection times of "Настройки" (specs D37): months for each
- * vehicle type and the days from the reminder to the expiry date. All are
- * needed, whole numbers in their limits. The value has only the known types.
+ * Check the inspection times of "Настройки" (specs D37). `inspectionRules`
+ * has a list for each vehicle type: one rule with `from: null` (the first
+ * rule) and the rules of new laws with a start date ("YYYY-MM-DD"), no two
+ * on the same date. Months and days are whole numbers in their limits. The
+ * value has only the known types, each list in date order.
  */
 export function checkInspectionSettings(body) {
-  if (!isObject(body) || !isObject(body.inspectionMonths)) return { error: 'Невалидна заявка.' };
+  if (!isObject(body) || !isObject(body.inspectionRules)) return { error: 'Невалидна заявка.' };
   const whole = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
-  const inspectionMonths = {};
-  for (const type of VEHICLE_TYPES) {
-    const months = body.inspectionMonths[type];
-    if (!whole(months, MONTHS_MIN, MONTHS_MAX)) {
-      return { error: `Месеците трябва да са цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}.`, field: type };
+  const monthsError = `Месеците трябва да са цяло число от ${MONTHS_MIN} до ${MONTHS_MAX}.`;
+  const inspectionRules = {};
+  for (const type of RULE_KEYS) {
+    const list = body.inspectionRules[type];
+    if (!Array.isArray(list) || list.length === 0 || list.length > RULES_MAX + 1) return { error: 'Невалидна заявка.' };
+    const rules = [];
+    for (const rule of list) {
+      if (!isObject(rule)) return { error: 'Невалидна заявка.' };
+      if (!whole(rule.months, MONTHS_MIN, MONTHS_MAX)) return { error: monthsError, field: type };
+      if (rule.from !== null && !isDateText(rule.from)) {
+        return { error: 'Напишете от коя дата важи новият срок.', field: type };
+      }
+      if (rules.some(r => r.from === rule.from)) {
+        return { error: rule.from === null ? 'Невалидна заявка.' : 'Два нови срока за един вид са от една и съща дата.', field: type };
+      }
+      rules.push({ from: rule.from, months: rule.months });
     }
-    inspectionMonths[type] = months;
+    if (!rules.some(r => r.from === null)) return { error: 'Невалидна заявка.' };
+    inspectionRules[type] = rules.sort((a, b) => (a.from ?? '').localeCompare(b.from ?? ''));
   }
   if (!whole(body.reminderDaysBefore, REMINDER_DAYS_MIN, REMINDER_DAYS_MAX)) {
     return { error: `Дните трябва да са цяло число от ${REMINDER_DAYS_MIN} до ${REMINDER_DAYS_MAX}.`, field: 'reminderDaysBefore' };
   }
-  return { value: { inspectionMonths, reminderDaysBefore: body.reminderDaysBefore } };
+  return { value: { inspectionRules, reminderDaysBefore: body.reminderDaysBefore } };
 }
 
 /**

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUSINESS_NAME_MAX, checkCustomer, checkHolidays, checkInspectionSettings, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
+  BUSINESS_NAME_MAX, RULES_MAX, checkCustomer, checkHolidays, checkInspectionSettings, checkTemplate, plateKey, samePlateCustomer, TEMPLATE_MAX,
 } from '../lib/validate.js';
 import { unknownTemplateNames } from '../public/sms-text.js';
 
@@ -88,24 +88,41 @@ test('template: not empty, not too long, unknown names are a warning', () => {
 });
 
 // specs D37: the inspection times of "Настройки".
-test('inspection settings: all 6 types and the days, whole numbers in their limits', () => {
-  const months = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 24 };
-  const ok = checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: 10 });
-  assert.deepEqual(ok.value, { inspectionMonths: months, reminderDaysBefore: 10 });
+const firstRules = (extra = {}) => Object.fromEntries(
+  Object.entries({ car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12, new: 36 })
+    .map(([type, months]) => [type, [{ from: null, months }, ...(extra[type] ?? [])]]));
+
+test('inspection settings: a first rule for each type, laws with a date, sorted', () => {
+  const body = { inspectionRules: firstRules({ bus: [{ from: '2028-01-01', months: 24 }, { from: '2027-01-01', months: 12 }] }), reminderDaysBefore: 10 };
+  const ok = checkInspectionSettings(body);
+  assert.equal(ok.error, undefined);
+  assert.deepEqual(ok.value.inspectionRules.bus.map(r => r.from), [null, '2027-01-01', '2028-01-01']);
+  assert.equal(ok.value.reminderDaysBefore, 10);
   // An unknown type is dropped; a missing one is an error.
-  assert.deepEqual(checkInspectionSettings({ inspectionMonths: { ...months, boat: 3 }, reminderDaysBefore: 7 }).value.inspectionMonths, months);
-  const { tractor, ...noTractor } = months;
-  assert.ok(checkInspectionSettings({ inspectionMonths: noTractor, reminderDaysBefore: 7 }).error);
+  assert.equal(checkInspectionSettings({ inspectionRules: { ...firstRules(), boat: [{ from: null, months: 3 }] }, reminderDaysBefore: 7 }).value.inspectionRules.boat, undefined);
+  const { tractor, ...noTractor } = firstRules();
+  assert.ok(checkInspectionSettings({ inspectionRules: noTractor, reminderDaysBefore: 7 }).error);
+});
+
+test('inspection settings: bad months, dates and days are refused', () => {
+  const check = (extra, days = 7) => checkInspectionSettings({ inspectionRules: firstRules(extra), reminderDaysBefore: days });
   for (const bad of [0, 61, 6.5, '12', null]) {
-    assert.ok(checkInspectionSettings({ inspectionMonths: { ...months, bus: bad }, reminderDaysBefore: 7 }).error, String(bad));
+    assert.ok(check({ bus: [{ from: '2027-01-01', months: bad }] }).error, String(bad));
   }
-  for (const bad of [0, 61, 1.5, '7', undefined]) {
-    assert.ok(checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: bad }).error, String(bad));
-  }
-  assert.ok(checkInspectionSettings({ inspectionMonths: months, reminderDaysBefore: 1 }).value);
-  assert.ok(checkInspectionSettings({ inspectionMonths: { ...months, car: 60 }, reminderDaysBefore: 60 }).value);
+  assert.match(check({ bus: [{ from: null, months: 12 }] }).error, /Невалидна/);            // two first rules
+  assert.match(check({ bus: [{ from: '', months: 12 }] }).error, /от коя дата/);           // no date
+  assert.match(check({ bus: [{ from: '2027-02-31', months: 12 }] }).error, /от коя дата/); // no such day
+  assert.match(check({ bus: [{ from: '2027-01-01', months: 12 }, { from: '2027-01-01', months: 24 }] }).error, /една и съща дата/);
+  const many = Array.from({ length: RULES_MAX + 1 }, (_, i) => ({ from: `20${30 + i}-01-01`, months: 12 }));
+  assert.ok(check({ bus: many }).error);
+  for (const bad of [0, 61, 1.5, '7']) assert.ok(check({}, bad).error, String(bad));
+  assert.ok(checkInspectionSettings({ inspectionRules: firstRules() }).error);   // no days
+  assert.equal(check({}, 1).error, undefined);
+  assert.equal(check({}, 60).error, undefined);
   assert.ok(checkInspectionSettings(null).error);
   assert.ok(checkInspectionSettings({ reminderDaysBefore: 7 }).error);
+  const { bus, ...rest } = firstRules();
+  assert.ok(checkInspectionSettings({ inspectionRules: { ...rest, bus: [{ from: '2027-01-01', months: 12 }] }, reminderDaysBefore: 7 }).error);
 });
 
 test('template: the shop name is trimmed and checked (specs D35)', () => {

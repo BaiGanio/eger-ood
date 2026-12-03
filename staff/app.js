@@ -225,19 +225,20 @@ export function createApp({ autoHolidayCheck = false, fetchHolidays, openFolder 
     });
   }));
 
-  // Months to the next inspection by vehicle type, and the days from the
-  // reminder to the expiry (specs D37). A save changes the dates of all
-  // customers at once: they are computed on each read.
+  // Months to the next inspection by vehicle type, as rules with a start
+  // date, and the days from the reminder to the expiry (specs D37). A rule
+  // of a new law counts for the inspections on its date or later, so it does
+  // not move the dates of the inspections before it.
   app.get('/api/inspection-settings', route(async (req, res) => {
     const data = await loadData();
-    res.json({ inspectionMonths: data.inspectionMonths, reminderDaysBefore: data.reminderDaysBefore });
+    res.json({ inspectionRules: data.inspectionRules, reminderDaysBefore: data.reminderDaysBefore });
   }));
 
   app.put('/api/inspection-settings', route(async (req, res) => {
     const { value, error } = checkInspectionSettings(req.body);
     if (error) return res.status(400).json({ error });
     const data = await loadData();
-    data.inspectionMonths = value.inspectionMonths;
+    data.inspectionRules = value.inspectionRules;
     data.reminderDaysBefore = value.reminderDaysBefore;
     await writeData(data);
     res.json(value);

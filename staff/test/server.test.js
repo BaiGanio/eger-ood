@@ -494,35 +494,36 @@ test('POST saves the vehicle type and the contact way; a bus gets 6 months', asy
 });
 
 // specs D37: the staff set the inspection times; the app needs no new version.
-test('inspection settings: GET gives the defaults, PUT saves, a bad value gets 400', async t => {
+const firstRules = (extra = {}, months = {}) => Object.fromEntries(
+  Object.entries({ car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12, new: 36, ...months })
+    .map(([type, m]) => [type, [{ from: null, months: m }, ...(extra[type] ?? [])]]));
+
+test('inspection settings: GET gives the defaults, PUT saves, a bad value gets 400 and changes nothing', async t => {
   const { call } = await start(t);
   const got = await call('GET', '/api/inspection-settings');
-  assert.deepEqual(got.json, {
-    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 }, reminderDaysBefore: 7,
-  });
-  const months = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 18 };
-  const saved = await call('PUT', '/api/inspection-settings', { body: { inspectionMonths: months, reminderDaysBefore: 10 } });
+  assert.deepEqual(got.json, { inspectionRules: firstRules(), reminderDaysBefore: 7 });
+  const good = { inspectionRules: firstRules({ bus: [{ from: '2027-01-01', months: 12 }] }, { truck: 24 }), reminderDaysBefore: 10 };
+  const saved = await call('PUT', '/api/inspection-settings', { body: good });
   assert.equal(saved.status, 200);
-  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, { inspectionMonths: months, reminderDaysBefore: 10 });
+  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, good);
   for (const body of [
-    { inspectionMonths: { ...months, bus: 0 }, reminderDaysBefore: 7 },
-    { inspectionMonths: { ...months, bus: 61 }, reminderDaysBefore: 7 },
-    { inspectionMonths: months, reminderDaysBefore: 0 },
-    { inspectionMonths: { car: 12 }, reminderDaysBefore: 7 },
+    { inspectionRules: firstRules({}, { bus: 0 }), reminderDaysBefore: 7 },
+    { inspectionRules: firstRules({ bus: [{ from: '', months: 12 }] }), reminderDaysBefore: 7 },
+    { inspectionRules: firstRules(), reminderDaysBefore: 0 },
+    { inspectionRules: { car: [{ from: null, months: 12 }] }, reminderDaysBefore: 7 },
   ]) {
     const res = await call('PUT', '/api/inspection-settings', { body });
     assert.equal(res.status, 400);
     assert.ok(res.json.error);
   }
-  // A bad PUT changes nothing.
-  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, { inspectionMonths: months, reminderDaysBefore: 10 });
+  assert.deepEqual((await call('GET', '/api/inspection-settings')).json, good);
 });
 
 test('inspection settings: a new truck and a new tractor get the saved months and days', async t => {
   const { call } = await start(t);
   const today = localDateText();
   await call('PUT', '/api/inspection-settings', { body: {
-    inspectionMonths: { car: 12, jeep: 12, bus: 6, electric: 12, truck: 24, tractor: 18 }, reminderDaysBefore: 10,
+    inspectionRules: firstRules({}, { truck: 24, tractor: 18 }), reminderDaysBefore: 10,
   } });
   const truck = await call('POST', '/api/customers', { body: {
     name: 'Truck Client', phone: '+359880000021', carModel: 'Volvo FH', carPlate: 'PB0021TT',
@@ -541,20 +542,60 @@ test('inspection settings: a new truck and a new tractor get the saved months an
   assert.equal(tractor.json.nextServiceDate, addMonths(today, 18));
 });
 
-test('inspection settings: a save changes the dates of the saved customers at once', async t => {
+test('a new law does not move the saved customers; their next inspection gets it', async t => {
   const { call } = await start(t);
   const today = localDateText();
+  const yesterday = addDays(today, -1);
   const bus = await call('POST', '/api/customers', { body: {
-    name: 'Bus Later', phone: '+359880000023', carModel: 'Setra', carPlate: 'PB0023TT',
+    name: 'Bus Before', phone: '+359880000023', carModel: 'Setra', carPlate: 'PB0023TT',
+    lastServiceDate: yesterday, vehicleType: 'bus',
+  } });
+  assert.equal(bus.json.nextServiceDate, addMonths(yesterday, 6));
+  // The law: 12 months for a bus, for the inspections from today.
+  await call('PUT', '/api/inspection-settings', { body: {
+    inspectionRules: firstRules({ bus: [{ from: today, months: 12 }] }), reminderDaysBefore: 7,
+  } });
+  // The saved bus (inspected yesterday) keeps its date.
+  const list = await call('GET', '/api/customers');
+  assert.equal(list.json.customers.find(c => c.id === bus.json.id).nextServiceDate, addMonths(yesterday, 6));
+  // An edit of the name does not move it either.
+  const edited = await call('PUT', `/api/customers/${bus.json.id}`, { body: { name: 'Bus Edited' } });
+  assert.equal(edited.json.nextServiceDate, addMonths(yesterday, 6));
+  // The next inspection (today, on the day of the law) gets 12 months.
+  const passed = await call('PUT', `/api/customers/${bus.json.id}`, { body: { lastServiceDate: today } });
+  assert.equal(passed.json.nextServiceDate, addMonths(today, 12));
+  // A new bus inspected today gets 12 months too.
+  const fresh = await call('POST', '/api/customers', { body: {
+    name: 'Bus New', phone: '+359880000024', carModel: 'Setra', carPlate: 'PB0024TT',
+    lastServiceDate: today, vehicleType: 'bus',
+  } });
+  assert.equal(fresh.json.nextServiceDate, addMonths(today, 12));
+});
+
+test('a new car: first inspection after 36 months; after it, the months of its type', async t => {
+  const { call } = await start(t);
+  const today = localDateText();
+  const car = await call('POST', '/api/customers', { body: {
+    name: 'New Car', phone: '+359880000026', carModel: 'Skoda', carPlate: 'PB0026TT',
+    lastServiceDate: today, vehicleType: 'car', isNew: true,
+  } });
+  assert.equal(car.json.nextServiceDate, addMonths(today, 36));
+  // The first inspection: the staff answer "yes", the form sends isNew false.
+  const passed = await call('PUT', `/api/customers/${car.json.id}`, { body: { lastServiceDate: today, isNew: false } });
+  assert.equal(passed.json.isNew, false);
+  assert.equal(passed.json.nextServiceDate, addMonths(today, 12));
+});
+
+test('a law from tomorrow: a bus inspected today keeps the old months', async t => {
+  const { call } = await start(t);
+  const today = localDateText();
+  await call('PUT', '/api/inspection-settings', { body: {
+    inspectionRules: firstRules({ bus: [{ from: addDays(today, 1), months: 12 }] }), reminderDaysBefore: 7,
+  } });
+  const bus = await call('POST', '/api/customers', { body: {
+    name: 'Bus Today', phone: '+359880000025', carModel: 'Setra', carPlate: 'PB0025TT',
     lastServiceDate: today, vehicleType: 'bus',
   } });
   assert.equal(bus.json.nextServiceDate, addMonths(today, 6));
-  await call('PUT', '/api/inspection-settings', { body: {
-    inspectionMonths: { car: 12, jeep: 12, bus: 12, electric: 12, truck: 12, tractor: 12 }, reminderDaysBefore: 7,
-  } });
-  const list = await call('GET', '/api/customers');
-  assert.equal(list.json.customers.find(c => c.id === bus.json.id).nextServiceDate, addMonths(today, 12));
-  // An edit of the customer keeps the saved months too.
-  const edited = await call('PUT', `/api/customers/${bus.json.id}`, { body: { name: 'Bus Edited' } });
-  assert.equal(edited.json.nextServiceDate, addMonths(today, 12));
 });
+

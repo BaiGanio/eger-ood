@@ -15,11 +15,20 @@ export const REMINDER_DAYS_BEFORE = 7;
 
 // Months to the next inspection, by vehicle type (specs D33). The keys are
 // the only vehicle types. These are the defaults of a new file: the staff
-// change them in "Настройки" when the law changes, with no new app version
-// (specs D37). Electric: see O8. Jeep: see O9.
+// add a rule with a start date in "Настройки" when the law changes, with no
+// new app version (specs D37). Electric: see O8. Jeep: see O9.
 export const INSPECTION_MONTHS = { car: 12, jeep: 12, bus: 6, electric: 12, truck: 12, tractor: 12 };
 export const VEHICLE_TYPES = Object.keys(INSPECTION_MONTHS);
 export const DEFAULT_VEHICLE = 'car';
+
+// A new vehicle ("Нов"): months from the date in "Последен преглед" (the
+// first registration) to the first inspection, for all types (owner,
+// 2026-12-03: 3 years). It has its rules too: the key 'new' (specs D37).
+export const NEW_VEHICLE = 'new';
+export const NEW_VEHICLE_MONTHS = 36;
+const RULE_DEFAULTS = { ...INSPECTION_MONTHS, [NEW_VEHICLE]: NEW_VEHICLE_MONTHS };
+/** The keys of the inspection rules: the vehicle types and 'new'. */
+export const RULE_KEYS = Object.keys(RULE_DEFAULTS);
 
 // The limits of the two settings (specs D37). Whole numbers only.
 export const MONTHS_MIN = 1;
@@ -31,15 +40,39 @@ export const REMINDER_DAYS_MAX = 60;
 export const CONTACT_WAYS = ['sms', 'call'];
 export const DEFAULT_CONTACT = 'sms';
 
+/** A month count in the limits of "Настройки". */
+export function isMonths(n) {
+  return Number.isInteger(n) && n >= MONTHS_MIN && n <= MONTHS_MAX;
+}
+
+/** The rules of a new file: one rule for each type, with no start date. */
+export function defaultInspectionRules() {
+  return Object.fromEntries(RULE_KEYS.map(key => [key, [{ from: null, months: RULE_DEFAULTS[key] }]]));
+}
+
 /**
- * Months to the next inspection of a vehicle type: the staff's number from
- * "Настройки" (`settings.inspectionMonths`), or the default (specs D37).
- * An unknown type counts as a car.
+ * Months to the next inspection after an inspection on `inspectionDate`
+ * (specs D37). `settings.inspectionRules[type]` is a list of
+ * `{ from, months }`: `from` null is the first rule; a rule with a date is
+ * a law that counts for the inspections on that day or later. So a new law
+ * does not move the dates of the inspections before it. No valid rule: the
+ * default of the type. An unknown type counts as a car. `vehicleType` 'new'
+ * gives the months of a new vehicle to its first inspection.
  */
-export function inspectionMonths(vehicleType, settings = {}) {
-  const type = Object.hasOwn(INSPECTION_MONTHS, vehicleType) ? vehicleType : DEFAULT_VEHICLE;
-  const own = settings.inspectionMonths?.[type];
-  return Number.isInteger(own) && own >= MONTHS_MIN && own <= MONTHS_MAX ? own : INSPECTION_MONTHS[type];
+export function inspectionMonths(vehicleType, inspectionDate, settings = {}) {
+  const type = Object.hasOwn(RULE_DEFAULTS, vehicleType) ? vehicleType : DEFAULT_VEHICLE;
+  let months = RULE_DEFAULTS[type];
+  let from = null;
+  for (const rule of settings.inspectionRules?.[type] ?? []) {
+    if (!isMonths(rule?.months)) continue;
+    if (rule.from === null) {
+      if (from === null) months = rule.months;
+    } else if (typeof rule.from === 'string' && rule.from <= inspectionDate && (from === null || rule.from >= from)) {
+      from = rule.from;
+      months = rule.months;
+    }
+  }
+  return months;
 }
 
 /** Days from the reminder to the expiry date (specs D37). */
@@ -48,9 +81,14 @@ export function reminderDaysBefore(settings = {}) {
   return Number.isInteger(own) && own >= REMINDER_DAYS_MIN && own <= REMINDER_DAYS_MAX ? own : REMINDER_DAYS_BEFORE;
 }
 
-/** The legal expiry date. It never moves off a day off (specs D6, D33, D37). */
-export function nextServiceDate(lastServiceDate, vehicleType = DEFAULT_VEHICLE, settings = {}) {
-  return addMonths(lastServiceDate, inspectionMonths(vehicleType, settings));
+/**
+ * The legal expiry date. It never moves off a day off (specs D6, D33, D37).
+ * `isNew`: a new vehicle; the date is its first registration, and the months
+ * are those of "Нов" for every type.
+ */
+export function nextServiceDate(lastServiceDate, vehicleType = DEFAULT_VEHICLE, settings = {}, isNew = false) {
+  const key = isNew === true ? NEW_VEHICLE : vehicleType;
+  return addMonths(lastServiceDate, inspectionMonths(key, lastServiceDate, settings));
 }
 
 /**
@@ -106,13 +144,13 @@ export function statusOf(customer, { serviceDate, reminderDate }, today) {
 
 /** The customer with the computed values, as the dashboard gets it. */
 export function withComputed(customer, settings, today) {
-  const serviceDate = nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings);
+  const serviceDate = nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings, customer.isNew);
   const reminderDate = nextReminderDate(serviceDate, settings);
   return {
     ...customer,
     vehicleType: customer.vehicleType ?? DEFAULT_VEHICLE,
     contactBy: customer.contactBy ?? DEFAULT_CONTACT,
-    // "Нов" has no effect yet: the 3-year rule of a new car comes later (specs D33).
+    // "Нов": the first inspection after the months of "Нов" (specs D37).
     isNew: customer.isNew ?? false,
     smsSentAt: inThisCycle(customer.smsSentAt, customer) ? customer.smsSentAt : null,
     calledAt: inThisCycle(customer.calledAt, customer) ? customer.calledAt : null,
@@ -146,7 +184,7 @@ export function startNewSend(customer) {
 // the expiry date (specs D21, D34).
 // `settings`: the months of "Настройки" (specs D37).
 function cycleBlock(customer, today, settings) {
-  if (nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings) < today) return 'EXPIRED';
+  if (nextServiceDate(customer.lastServiceDate, customer.vehicleType, settings, customer.isNew) < today) return 'EXPIRED';
   if (sentInThisCycle(customer)) return 'ALREADY_SENT';
   return null;
 }

@@ -413,16 +413,16 @@
         </div>
 
         <!-- Inspection times (specs D37): months to the next inspection for each
-             vehicle type, and the days from the reminder to the expiry. The rows
-             come from scripts.js (VEHICLES, renderInspectionRows). -->
-        <div class="col-12 col-md-6 col-xl-4">
+             vehicle type, with the rules of new laws, and the days from the
+             reminder to the expiry. The rows come from scripts.js (renderInspectionRows). -->
+        <div class="col-12 col-xl-8">
           <div class="card border-0 shadow-sm">
             <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
               <i class="bi bi-calendar2-check text-primary"></i>
               <span class="fw-semibold">Срок до следващ преглед</span>
             </div>
             <div class="card-body">
-              <p class="small text-muted">Колко месеца след последния преглед е следващият. Сменете числото, когато законът се смени. Датите на всички клиенти от този вид се сменят веднага.</p>
+              <p class="small text-muted">Колко месеца след прегледа е следващият. Нов закон? Щракнете „Нов срок“ при вида, напишете месеците и от коя дата важат. Прегледите отпреди тази дата не се сменят.</p>
               <table class="table table-sm align-middle mb-3">
                 <tbody id="inspection-rows"></tbody>
               </table>
@@ -468,7 +468,7 @@
 
 <!-- ══ МОДАЛ — Добавяне / редактиране ═════════════════════════════ -->
 <div class="modal fade" id="customer-modal" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content border-0 shadow">
       <div class="modal-header">
         <h5 class="modal-title fw-bold" id="modal-title" style="font-family:'Syne',sans-serif;">
@@ -524,6 +524,7 @@
           <div class="col-md-4">
             <label class="form-label col-header" for="f-lastServiceDate">Последен преглед *</label>
             <input type="date" class="form-control" id="f-lastServiceDate" />
+            <div class="form-text">Нов автомобил: датата на първата регистрация.</div>
           </div>
           <div class="col-12 d-flex flex-wrap align-items-center gap-2">
             <span class="form-label col-header mb-0 me-2">Известяване *</span>
