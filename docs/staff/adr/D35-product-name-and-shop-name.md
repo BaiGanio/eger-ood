@@ -18,7 +18,8 @@ The product name is "ГТП Напомняне" (folder and file "ГТП-Нап�
 - The setting "Име на фирмата" is in the Excel sheet "Настройки" (`businessName` in `staff/lib/store.js`). It is empty by default.
 - `checkTemplate()` in `staff/lib/validate.js` checks the name: `BUSINESS_NAME_MAX = 40`, one line. `PUT /api/template` saves it.
 - `fillTemplate(template, customer, businessName)` in `staff/public/sms-text.js` fills `{{фирма}}`.
-- `DEFAULT_TEMPLATE` is "{{фирма}}: ГТП на {{номер}} изтича {{дата}}. Запазете час". A saved template stays as it is.
+- `DEFAULT_TEMPLATE` is "{{фирма}}: ГТП на {{регистрационен-номер}} изтича {{дата}}. Запазете час". A saved template stays as it is.
+- The plate name is `{{регистрационен-номер}}` (owner, 2026-12-03): "{{номер}}" reads like a phone number. The old `{{номер}}` still fills, so a saved template does not break. The button under the text shows only the new name.
 - The build makes `ГТП-Напомняне(.exe)` and the zips `GTP-Napomnyane-*.zip` (D32).
 - Internal names stay: `EGER_DATA_DIR`, the app id `eger-staff` (`APP_ID` in `staff/lib/port.js`), the repo name.
 - The test data has the shop name "Автосервиз Тест".

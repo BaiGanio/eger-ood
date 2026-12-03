@@ -306,7 +306,7 @@ await clearMarks();
 
 // Shot 2: a text one word too long: a yellow "2 SMS" under the preview (no warning text below 3 SMS).
 const savedText = await page.inputValue('#sms-template-input');
-await page.fill('#sms-template-input', '{{фирма}}: ГТП на {{номер}} изтича {{дата}}. Запазете час на 0887000000');
+await page.fill('#sms-template-input', '{{фирма}}: ГТП на {{регистрационен-номер}} изтича {{дата}}. Запазете час на 0887000000');
 await page.locator('#sms-template-input').blur();
 await page.waitForTimeout(200); await page.mouse.move(0, 0);
 await mark('#sms-preview-box', '4');

@@ -36,7 +36,7 @@ import {
 // 49 characters with an 8-character plate, plus the shop name: a name of up to
 // 21 characters keeps one message. The shop name is a setting (specs D35).
 export const DEFAULT_TEMPLATE =
-  '{{фирма}}: ГТП на {{номер}} изтича {{дата}}. Запазете час';
+  '{{фирма}}: ГТП на {{регистрационен-номер}} изтича {{дата}}. Запазете час';
 export const DEFAULT_PRICE = 0.1466;          // Twilio price per segment to a BG number
 export const DEFAULT_WEEKLY_DAYS_OFF = [0, 1]; // Sunday, Monday (specs D7)
 

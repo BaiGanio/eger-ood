@@ -73,6 +73,9 @@ export function normalizePlate(plate) {
 const TEMPLATE_KEYS = {
   'име': 'name',      name: 'name',
   'модел': 'carModel', carModel: 'carModel',
+  'регистрационен-номер': 'carPlate',
+  // "номер" reads like a phone number: the button shows the long name. The
+  // short one stays, so a template saved with it still fills (owner, 2026-12-03).
   'номер': 'carPlate', carPlate: 'carPlate',
   'дата': 'serviceDate', serviceDate: 'serviceDate',
   'телефон': 'phone',  phone: 'phone',

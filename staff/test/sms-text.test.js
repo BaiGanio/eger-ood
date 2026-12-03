@@ -31,10 +31,15 @@ test('a value with "{{…}}" in it is not filled a second time', () => {
 });
 
 test('the default template uses the Bulgarian names and fills', () => {
-  assert.match(DEFAULT_TEMPLATE, /{{номер}}/);
+  assert.match(DEFAULT_TEMPLATE, /{{регистрационен-номер}}/);
   assert.match(DEFAULT_TEMPLATE, /{{дата}}/);
   assert.equal(fillTemplate(DEFAULT_TEMPLATE, customer, 'Автосервиз Иванов'),
     'Автосервиз Иванов: ГТП на PB1234AB изтича 24.11.2026. Запазете час');
+});
+
+// specs D35: the plate name is {{регистрационен-номер}}; the old {{номер}} still fills.
+test('{{регистрационен-номер}} and the old {{номер}} both give the plate', () => {
+  assert.equal(fillTemplate('{{регистрационен-номер}}|{{номер}}', customer), 'PB1234AB|PB1234AB');
 });
 
 // specs D35: the shop name is a setting, not part of the code.
