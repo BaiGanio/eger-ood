@@ -320,8 +320,8 @@
 
       <div class="row g-4 align-items-start">
 
-        <!-- SMS Template -->
-        <div class="col-12 col-lg-6">
+        <!-- SMS Template: next to the inspection times, both cards as tall as the row -->
+        <div class="col-12 col-lg-6 align-self-stretch">
           <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
               <i class="bi bi-chat-text text-primary"></i>
@@ -375,6 +375,34 @@
           </div>
         </div>
 
+        <!-- Inspection times (specs D37): months to the next inspection for each
+             vehicle type, with the rules of new laws, and the days from the
+             reminder to the expiry. The rows come from scripts.js (renderInspectionRows). -->
+        <div class="col-12 col-lg-6 align-self-stretch">
+          <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
+              <i class="bi bi-calendar2-check text-primary"></i>
+              <span class="fw-semibold">Срок до следващ преглед</span>
+            </div>
+            <div class="card-body">
+              <p class="small text-muted">Колко месеца след прегледа е следващият. Нов закон? Щракнете „Нов срок“ при вида, напишете месеците и от коя дата важат. Прегледите отпреди тази дата не се сменят.</p>
+              <table class="table table-sm align-middle mb-3">
+                <tbody id="inspection-rows"></tbody>
+              </table>
+              <label class="form-label col-header" for="f-reminder-days">Напомняне</label>
+              <div class="input-group input-group-sm" style="max-width:260px;">
+                <input type="number" class="form-control" id="f-reminder-days" min="1" max="60" step="1" />
+                <span class="input-group-text">дни преди изтичането</span>
+              </div>
+            </div>
+            <div class="card-footer bg-white border-top d-flex justify-content-end py-3">
+              <button class="btn btn-primary d-flex align-items-center gap-2" data-action="saveInspectionSettings">
+                <i class="bi bi-floppy"></i> Запази сроковете
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Holidays: one month of the calendar (public/calendar.js) -->
         <div class="col-12 col-md-6 col-xl-4">
           <div class="card border-0 shadow-sm">
@@ -408,34 +436,6 @@
                   <i class="bi bi-arrow-repeat"></i>
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Inspection times (specs D37): months to the next inspection for each
-             vehicle type, with the rules of new laws, and the days from the
-             reminder to the expiry. The rows come from scripts.js (renderInspectionRows). -->
-        <div class="col-12 col-xl-8">
-          <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white border-bottom d-flex align-items-center gap-2 py-3">
-              <i class="bi bi-calendar2-check text-primary"></i>
-              <span class="fw-semibold">Срок до следващ преглед</span>
-            </div>
-            <div class="card-body">
-              <p class="small text-muted">Колко месеца след прегледа е следващият. Нов закон? Щракнете „Нов срок“ при вида, напишете месеците и от коя дата важат. Прегледите отпреди тази дата не се сменят.</p>
-              <table class="table table-sm align-middle mb-3">
-                <tbody id="inspection-rows"></tbody>
-              </table>
-              <label class="form-label col-header" for="f-reminder-days">Напомняне</label>
-              <div class="input-group input-group-sm" style="max-width:260px;">
-                <input type="number" class="form-control" id="f-reminder-days" min="1" max="60" step="1" />
-                <span class="input-group-text">дни преди изтичането</span>
-              </div>
-            </div>
-            <div class="card-footer bg-white border-top d-flex justify-content-end py-3">
-              <button class="btn btn-primary d-flex align-items-center gap-2" data-action="saveInspectionSettings">
-                <i class="bi bi-floppy"></i> Запази сроковете
-              </button>
             </div>
           </div>
         </div>
