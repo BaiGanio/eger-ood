@@ -145,9 +145,9 @@
         </div>
         <div class="col">
           <button type="button" class="card border-0 shadow-sm h-100 w-100 text-start stat-success stat-click"
-                  data-action="showCardList" data-arg="sentin" aria-pressed="false" title="Покажи изпратените SMS">
+                  data-action="showCardList" data-arg="sentin" aria-pressed="false" title="Покажи известените клиенти: SMS и обаждане">
             <div class="card-body py-3 px-3">
-              <div class="text-muted text-uppercase fw-semibold mb-1 stat-label">Изпратени SMS</div>
+              <div class="text-muted text-uppercase fw-semibold mb-1 stat-label">Известени</div>
               <div class="stat-value" id="stat-sent">—</div>
               <div class="stat-period" id="stat-sent-period"></div>
             </div>
@@ -185,9 +185,9 @@
           <option value="overdue">Просрочени (всички)</option>
           <option value="due">За днес</option>
           <option value="pending">Очакващи</option>
-          <option value="sent">Изпратени</option>
+          <option value="sent">Известени</option>
           <option value="send">За известяване</option>
-          <option value="sentin">Изпратени SMS (период)</option>
+          <option value="sentin">Известени (период)</option>
           <option value="coming">Очаквани за преглед</option>
           <option value="expired">Просрочени (период)</option>
         </select>
@@ -205,7 +205,7 @@
       </div>
       <!-- data-arg = card:days before today. -->
       <div class="d-none align-items-center gap-2 mb-3 flex-wrap" id="sentin-period">
-        <span class="text-muted small">Изпратени за:</span>
+        <span class="text-muted small">Известени за:</span>
         <div class="btn-group btn-group-sm flex-wrap" role="group">
           <button type="button" class="btn btn-outline-success" data-action="setPeriod" data-arg="sentin:0">Днес</button>
           <button type="button" class="btn btn-outline-success" data-action="setPeriod" data-arg="sentin:7">7 дни</button>

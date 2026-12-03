@@ -146,7 +146,7 @@ function manyCustomers() {
     26, 28, 30, 33, 35, 37, 38, 40, 42];
   const due = [0, 1, 3, 5, 7];              // reminder day reached, no SMS (0 = expiry today)
   // SMS already sent this cycle: [days to expiry, days since the SMS]. Spread
-  // over the periods of the card "Изпратени SMS" (today to 12 months).
+  // over the periods of the card "Известени" (today to 12 months).
   const sent = [[0, 6], [2, 0], [6, 0], [9, 1], [12, 3], [16, 8], [21, 5], [45, 20],
     [60, 50], [90, 120], [200, 150]];
   // Expiry date past. Spread over the periods of the card: 7 and 10 days, 1 to 12 months.

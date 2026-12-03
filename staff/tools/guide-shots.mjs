@@ -209,7 +209,7 @@ await mark('[data-arg="send"]', '3');   // the whole card: a small mark hides th
 await page.screenshot({ path: `${OUT}cards-2-period.png` });
 await clearMarks();
 
-// Shot 3: the other cards; the list of "Изпратени SMS" is open.
+// Shot 3: the other cards; the list of "Известени" is open.
 await openDashboard();
 await page.click('[data-arg="sentin"]');
 await page.waitForTimeout(400); await page.mouse.move(0, 0);

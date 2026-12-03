@@ -499,7 +499,7 @@ function renderTable() {
 
   // Sort: the SMS of now first, then by reminder date ascending. The
   // "Очаквани за преглед" list goes by the day the customer must come.
-  // The "Изпратени SMS" list goes by the time of the SMS or the call, the newest on top.
+  // The "Известени" list goes by the time of the SMS or the call, the newest on top.
   filtered.sort(filterStatus === 'coming'
     ? (a, b) => a.nextServiceDate.localeCompare(b.nextServiceDate)
     : filterStatus === 'sentin'
@@ -507,7 +507,7 @@ function renderTable() {
     : (a, b) => (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) ||
                 a.nextReminderDate.localeCompare(b.nextReminderDate));
 
-  // "Очаквани за преглед", "Изпратени SMS" and "Просрочени" (card): the staff
+  // "Очаквани за преглед", "Известени" and "Просрочени" (card): the staff
   // only look. No buttons. The last two show the day of the send in place of
   // the reminder day: before a holiday the staff send in advance, so the two
   // days differ. A row with no SMS shows "—". "Очаквани за преглед" has no
@@ -555,7 +555,7 @@ function renderTable() {
                    <i class="bi bi-telephone-outbound me-1"></i>Обадено</span>`
         : `<span class="badge bg-success-subtle text-success-emphasis border border-success-subtle"
                        title="Изпратен на ${formatDateTime(c.smsSentAt)}">
-                   <i class="bi bi-check-circle me-1"></i>Изпратен</span>`,
+                   <i class="bi bi-chat-text me-1"></i>Изпратен</span>`,
       overdue:  `<span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">
                    <i class="bi bi-exclamation-triangle me-1"></i>Просрочен</span>`,
     }[eff] || '';
@@ -586,7 +586,7 @@ function renderTable() {
     const notified = notifiedAt(c);
     const notifiedCell = !notified ? formatDateTime(null)
       : calledOnly ? `<i class="bi bi-telephone me-1" title="Обаждане"></i>${formatDateTime(notified)}`
-      : formatDateTime(notified);
+      : `<i class="bi bi-chat-text me-1" title="SMS"></i>${formatDateTime(notified)}`;
 
     return `
     <tr>

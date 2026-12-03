@@ -72,7 +72,7 @@ test('a customer with no SMS is never in the coming list', () => {
   }
 });
 
-test('a call counts in the "Изпратени SMS" list like an SMS (specs D34)', () => {
+test('a call counts in the "Известени" list like an SMS (specs D34)', () => {
   const called = { status: 'sent', smsSentAt: null, calledAt: '2026-11-15T09:00:00' };
   assert.equal(notifiedAt(called), '2026-11-15T09:00:00');
   assert.equal(inSentList(called, '2026-11-15'), true);

@@ -28,6 +28,11 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 - [x] Tests, both time zones.
 - [ ] Help pages and `staff/ИНСТРУКЦИЯ.md`: see `plan/to-do.md`.
 
+## Owner feedback, 2026-12-03
+
+- [x] "За известяване" and "Изпратени SMS" did not match: the second card also has calls. The card and list are now "Известени". An SMS row has an SMS bubble icon (status and "Известен на"), a call row a phone icon (D34).
+- [x] Help texts and screenshots follow.
+
 ## Later
 
 - New car: first inspection 3 years after the purchase. The owner gives the exact rule. The "Нов" mark is ready for it.

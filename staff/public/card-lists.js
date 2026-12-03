@@ -1,4 +1,4 @@
-// The lists behind the cards "За известяване", "Изпратени SMS",
+// The lists behind the cards "За известяване", "Известени",
 // "Очаквани за преглед" and "Просрочени" (specs D22).
 // Shared by the browser and the tests.
 //
@@ -10,7 +10,7 @@
 /** "За известяване" (SMS or call, specs D34): days after today. 0 = today only. */
 export const SEND_PERIODS = [0, 7, 10, 30];
 
-/** "Изпратени SMS": days before today. 0 = today only. */
+/** "Известени" (SMS and calls): days before today. 0 = today only. */
 export const SENT_PERIODS = [0, 7, 10, 30, 90, 180, 270, 365];
 
 /** "Очаквани за преглед": days after today. 0 = today only. */
