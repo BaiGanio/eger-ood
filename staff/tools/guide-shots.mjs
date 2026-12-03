@@ -52,6 +52,11 @@ async function mark(selector, n) {
     (el.closest('dialog[open]') || document.body).appendChild(box);
   }, [selector, n]);
 }
+// The data file card shows the path of this PC. Each shot of "Настройки"
+// shows the usual Windows path, so no developer path goes into the public repo.
+const WIN_PATH = 'C:\\Users\\Сервиз\\Documents\\ГТП-Напомняне\\клиенти.xlsx';
+const hideDevPath = () => page.evaluate(p => { document.getElementById('data-file-path').textContent = p; }, WIN_PATH);
+
 const clearMarks = () => page.evaluate(() => document.querySelectorAll('.guide-mark').forEach(e => e.remove()));
 
 // "YYYY-MM-DD" of today + `days`, from local date parts (never toISOString).
@@ -256,7 +261,15 @@ await openDashboard();
 await page.click('#nav-settings');
 await page.waitForSelector('#cal-days .cal-day');
 await page.waitForTimeout(300); await page.mouse.move(0, 0);
-await page.evaluate(() => { document.getElementById('cal-days').closest('.card').id = 'guide-cal-card'; });
+// The calendar is in the second row of "Настройки": scroll it into the shot.
+await page.waitForFunction(() => document.getElementById('data-file-path').textContent !== '—');
+await hideDevPath();
+await page.evaluate(() => {
+  const card = document.getElementById('cal-days').closest('.card');
+  card.id = 'guide-cal-card';
+  card.scrollIntoView({ block: 'center' });
+});
+await page.waitForTimeout(300); await page.mouse.move(0, 0);
 await mark('#nav-settings .sidebar-label', '1');   // the whole link: the number falls off the page
 await mark('#guide-cal-card', '2');
 await page.screenshot({ path: `${OUT}days-off-1-calendar.png` });
@@ -288,7 +301,7 @@ await mark('#var-chips', '3');
 await page.screenshot({ path: `${OUT}template-1-text.png` });
 await clearMarks();
 
-// Shot 2: a text one word too long: 2 SMS and the warning under the preview.
+// Shot 2: a text one word too long: a yellow "2 SMS" under the preview (no warning text below 3 SMS).
 const savedText = await page.inputValue('#sms-template-input');
 await page.fill('#sms-template-input', '{{фирма}}: ГТП на {{номер}} изтича {{дата}}. Запазете час на 0887000000');
 await page.locator('#sms-template-input').blur();
@@ -314,9 +327,9 @@ await clearMarks();
 await openDashboard();
 await page.click('#nav-settings');
 await page.waitForSelector('#data-file-path');
+await page.waitForFunction(() => document.getElementById('data-file-path').textContent !== '—');
+await hideDevPath();
 await page.evaluate(() => {
-  document.getElementById('data-file-path').textContent =
-    'C:\\Users\\Сервиз\\Documents\\ГТП-Напомняне\\клиенти.xlsx';
   const card = document.getElementById('data-file-path').closest('.card');
   card.id = 'guide-file-card';
   card.scrollIntoView({ block: 'center' });
