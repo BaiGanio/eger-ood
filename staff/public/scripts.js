@@ -1027,12 +1027,14 @@ function updatePreview() {
 /**
  * Draw the letter / SMS / cost counter into `el`.
  * It is the only place that explains why a message suddenly costs 3x.
+ * The text warning shows only from 3 SMS on.
  */
 function renderCounter(el, text, price) {
   const m    = measureSms(text);
   const cost = m.segments * (Number.isFinite(price) ? price : 0);
   const tone = m.segments === 1 ? 'success' : m.segments === 2 ? 'warning' : 'danger';
-  const over = m.segments > 1;
+  // 2 SMS is normal for a Cyrillic text: no warning. Only 3 SMS or more warns (owner, 2026-12-03).
+  const over = m.segments > 2;
 
   const used  = m.billedUnits;
   const total = m.segments * m.limit;
@@ -1045,14 +1047,14 @@ function renderCounter(el, text, price) {
       </span>
       <span class="text-muted">${used} / ${total} знака</span>
       <span class="badge bg-light text-dark border">${m.encoding}</span>
-      <span class="text-muted ms-auto fw-semibold">≈ $${cost.toFixed(4)}</span>
+      <span class="text-muted ms-auto fw-semibold">≈ €${cost.toFixed(4)}</span>
     </div>
     <div class="progress mt-1" style="height:4px;">
       <div class="progress-bar bg-${tone}" style="width:${pct}%"></div>
     </div>
     ${over ? `<div class="text-${tone} mt-1" style="font-size:11px;">
       <i class="bi bi-exclamation-triangle me-1"></i>Над ${m.over} знака — съобщението се
-      таксува като ${m.segments} SMS. Съкратете текста, за да плащате един.
+      таксува като ${m.segments} SMS. Съкратете текста.
     </div>` : ''}`;
 }
 

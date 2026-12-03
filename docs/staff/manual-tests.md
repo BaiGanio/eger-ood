@@ -96,7 +96,8 @@ Developer machine: `cd staff && EGER_DATA_DIR=./data npm run test-data -- --forc
 | B3.4 | Open the app in two tabs. Send to one row in tab 1. Do not reload tab 2. Send to the same row in tab 2. | "На този клиент вече е изпратен SMS." One SMS on the phone. |
 | B3.5 | Two tabs. A row with "Изпрати" shows in tab 2. In tab 1: edit that row, last inspection = today − 2, last year ("Просрочен"). In tab 2, with no reload: send. | "Срокът на прегледа е изтекъл. Не се изпраща SMS." |
 | B3.6 | Send in advance: card "Очакващи SMS" → "1 месец" → send to an "Очаква" row. | The SMS has the true expiry date. Status "Изпратен". No second send near the date. |
-| B3.7 | Template with more than 70 Bulgarian characters. | The counter shows 2 SMS and the price for 2. |
+| B3.7 | Template with more than 70 Bulgarian characters. | The counter shows 2 SMS and the price for 2. No warning text. |
+| B3.7a | Template with more than 134 Bulgarian characters. | The counter shows 3 SMS in red and "Над 134 знака — съобщението се таксува като 3 SMS. Съкратете текста." |
 | B3.8 | Template with `{{xyz}}`. Save. | Saved, with a warning "Непознати променливи: {{xyz}}". Put the old template back. |
 | B3.9 | Turn the internet off. Send. | A clear error. No SMS mark. |
 | B3.10 | **KNOWN** — "SMS е изпратен, но не е записан": the row still has "Изпрати", a second paid SMS is possible. | Hard to make by hand. Decide the fix first (`plan/progress.md`). |

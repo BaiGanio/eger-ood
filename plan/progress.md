@@ -48,6 +48,8 @@ Write here what you see but must not fix in the present chapter. Weak points of 
 - 2026-11-15: the weekly days off (Sunday, Monday) have no control in the dashboard. The staff change them in Excel, sheet "Настройки".
 - 2026-11-14 (D17): `zemya.html` and `goriva.html` copy the navbar and footer of `index.html`. A change there must be made in all three files.
 - 2026-11-13: the calendar script of the public site builds user text in JavaScript and uses inline `onclick`. Specs section 4 wants all visible text in the HTML. Fix it with the English version.
+- 2026-12-03: the help pictures of "Настройки" (`template-2-long.png`, `template-3-save.png`, `days-off-*.png`, `file-1-folder.png`) show the old card order, "(USD)" and the old "Над 70 знака" warning. Make them again with `tools/guide-shots.mjs`.
+- 2026-12-03: the SMS price is now in euro (label "Цена за 1 SMS (EUR)", "≈ €"). `DEFAULT_PRICE` (0.1466) is still the Twilio price in dollars.
 - 2026-12-03 (ch22): D11 and the help say "10 tasks"; the guide has 11 (task 11 is "Упражнения").
 - 2026-12-03 (ch22): `lib/holiday-check.js` and D25 say the check runs "when the app starts". The code runs it only at a page load (`GET /api/customers`, `GET /api/holidays`). Risk R5.
 - 2026-12-03 (ch22): `lib/store.js` imports `lib/reminders.js`; specs section 4 says the store is the lower layer. Risk R10.

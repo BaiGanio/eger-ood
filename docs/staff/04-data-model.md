@@ -255,7 +255,7 @@ The sheet has two columns: "Настройка" (the key) and "Стойност"
 | "Дни от напомнянето до изтичането" | `reminderDaysBefore` | 7 | Whole number 1–60 | Default, problem |
 | "Име на фирмата" | `businessName` | empty | Text | No check at read |
 | "SMS шаблон" | `smsTemplate` | `DEFAULT_TEMPLATE` | Text | No check at read |
-| "Цена за 1 SMS" | `smsPricePerSegment` | 0.1466 (`DEFAULT_PRICE`) | Number ≥ 0. A comma works ("0,1466"). | Default, problem |
+| "Цена за 1 SMS" | `smsPricePerSegment` | 0.1466 (`DEFAULT_PRICE`) | Number ≥ 0, in euro (€). A comma works ("0,1466"). | Default, problem |
 | "Почивни дни от седмицата" | `weeklyDaysOff` | "неделя, понеделник" | Bulgarian day names, with `,` or `;` between | Sunday and Monday, problem |
 | "Последна проверка на празниците" | `holidayCheckDate` | empty | A date | Read as empty: the app checks again. No problem. |
 

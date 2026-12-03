@@ -93,7 +93,6 @@ I read the full SMSAPI documentation (release of 10-11-2026). Its parts: send, s
 ### Step 4. Price
 
 - [ ] `lib/store.js`: `DEFAULT_PRICE = 0.0537` (SMSAPI.bg, € per SMS part, without VAT, top-up €25–40.99).
-- [ ] `public/index.html`: "Цена за 1 SMS (USD)" → "Цена за 1 SMS (EUR)". Look for other "USD" or "$" texts.
 - [ ] An existing Excel file keeps its old price (0.1466) in sheet "Настройки". The staff type the new price one time in "Настройки". This goes into the help (step 5).
 
 ### Step 5. Texts for the staff
