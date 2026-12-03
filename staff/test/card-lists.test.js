@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inComingList, inOverdueList, inSendList, inSentList, notifiedAt } from '../public/card-lists.js';
+import { inComingList, inOverdueList, inSendList, inSentList, matchesVehicle, notifiedAt } from '../public/card-lists.js';
+
+// specs D36: the vehicle filter over the table.
+test('matchesVehicle: by type, by "Нов", both, and no type = car', () => {
+  const bus = { vehicleType: 'bus', isNew: false };
+  const newBus = { vehicleType: 'bus', isNew: true };
+  const old = {};   // a row of an old file: no type, no mark
+  assert.equal(matchesVehicle(bus, '', false), true);
+  assert.equal(matchesVehicle(bus, 'bus', false), true);
+  assert.equal(matchesVehicle(bus, 'jeep', false), false);
+  assert.equal(matchesVehicle(bus, 'bus', true), false);
+  assert.equal(matchesVehicle(newBus, 'bus', true), true);
+  assert.equal(matchesVehicle(newBus, '', true), true);
+  assert.equal(matchesVehicle(old, 'car', false), true);
+  assert.equal(matchesVehicle(old, '', true), false);
+});
 
 const send = (status, nextReminderDate) => ({ status, nextReminderDate });
 const expired = (status, nextServiceDate) => ({ status, nextServiceDate });

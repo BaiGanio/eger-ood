@@ -10,6 +10,16 @@
 /** "За известяване" (SMS or call, specs D34): days after today. 0 = today only. */
 export const SEND_PERIODS = [0, 7, 10, 30];
 
+/**
+ * The vehicle filter over the table (specs D36). `type` = '' (all) or a
+ * vehicle key; `onlyNew` = only the customers with "Нов". A customer with no
+ * type is a car (specs D33).
+ */
+export function matchesVehicle(customer, type, onlyNew) {
+  const own = customer.vehicleType || 'car';
+  return (!type || own === type) && (!onlyNew || customer.isNew === true);
+}
+
 /** "Известени" (SMS and calls): days before today. 0 = today only. */
 export const SENT_PERIODS = [0, 7, 10, 30, 90, 180, 270, 365];
 

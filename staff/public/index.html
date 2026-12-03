@@ -192,6 +192,23 @@
           <option value="expired">Просрочени (период)</option>
         </select>
       </div>
+      <!-- Vehicle type filter (specs D36). One type at a time: a second click
+           shows all types again. "Нов" is on / off. A click on the icon or the
+           "Нов" mark in a row sets the same filter (scripts.js). -->
+      <div class="d-flex align-items-center gap-1 mb-3 flex-wrap" id="vehicle-filter">
+        <span class="text-muted small me-1">Вид:</span>
+        <button type="button" class="btn choice-btn vt-car" data-action="toggleVehicleFilter" data-arg="car"
+                aria-pressed="false" title="Само леките автомобили"><span class="vt-svg" aria-hidden="true"></span>Лек автомобил</button>
+        <button type="button" class="btn choice-btn vt-jeep" data-action="toggleVehicleFilter" data-arg="jeep"
+                aria-pressed="false" title="Само джиповете"><span class="vt-svg" aria-hidden="true"></span>Джип</button>
+        <button type="button" class="btn choice-btn vt-bus" data-action="toggleVehicleFilter" data-arg="bus"
+                aria-pressed="false" title="Само автобусите"><span class="vt-svg" aria-hidden="true"></span>Автобус</button>
+        <button type="button" class="btn choice-btn vt-electric" data-action="toggleVehicleFilter" data-arg="electric"
+                aria-pressed="false" title="Само електромобилите"><span class="vt-svg" aria-hidden="true"></span>Електромобил</button>
+        <span class="vr mx-1"></span>
+        <button type="button" class="btn choice-btn" id="new-filter" data-action="toggleNewFilter"
+                aria-pressed="false" title="Само новите"><i class="bi bi-star"></i>Нов</button>
+      </div>
       <!-- The period rows show only with their list in the filter (card-lists.js). -->
       <!-- data-arg = card:days after today. -->
       <div class="d-none align-items-center gap-2 mb-3 flex-wrap" id="send-period">

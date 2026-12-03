@@ -32,6 +32,8 @@ Rules: `specs.md` D33 (vehicle type) and D34 (phone call in place of SMS). Staff
 
 - [x] "За известяване" and "Изпратени SMS" did not match: the second card also has calls. The card and list are now "Известени". An SMS row has an SMS bubble icon (status and "Известен на"), a call row a phone icon (D34).
 - [x] Help texts and screenshots follow.
+- [x] Vehicle filter over the table (D36): row "Вид:" with the 4 types and "Нов"; a click on the icon or the "Нов" mark in a row sets it too. `matchesVehicle` in `card-lists.js`, 1 test.
+- [ ] Owner check: click "Автобус", then "Нов", then a jeep icon in a row; then a card with a type pressed.
 
 ## Later
 

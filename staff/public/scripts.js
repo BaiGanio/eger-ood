@@ -3,7 +3,7 @@
 import { measureSms, fillTemplate } from './sms-text.js';
 import {
   COMING_PERIODS, OVERDUE_PERIODS, SEND_PERIODS, SENT_PERIODS,
-  inComingList, inOverdueList, inSendList, inSentList, notifiedAt,
+  inComingList, inOverdueList, inSendList, inSentList, matchesVehicle, notifiedAt,
 } from './card-lists.js';
 import { PAGE_SIZES, clampPage, pageButtons, pageCount } from './pages.js';
 import {
@@ -42,6 +42,10 @@ const VEHICLES = {
   bus:      { name: 'Автобус' },
   electric: { name: 'Електромобил' },
 };
+
+// The vehicle filter over the table (specs D36): '' = all types.
+let filterVehicle = '';
+let filterNew     = false;
 
 // Order of the rows: what the staff must do first is on top.
 const STATUS_ORDER = { due: 0, pending: 1, sent: 2, overdue: 3 };
@@ -129,6 +133,7 @@ const ACTIONS = {
   showView, openAddModal, openEditModal, closeModal, saveCustomer,
   previewSms, closeSmsPreviewModal, confirmSend, markCalled, deleteCustomer,
   saveTemplate, showCardList, showAllCustomers, setPeriod,
+  toggleVehicleFilter, toggleNewFilter, pickVehicle, pickNew,
   closeBanner, goToPage, changeCalMonth, toggleDay, checkHolidaysNow,
   toggleHelpMenu, openDataFolder,
 };
@@ -442,6 +447,39 @@ function renderFirstPage() {
   renderTable();
 }
 
+// ─── Vehicle filter (specs D36) ───────────────────────────────────────
+// A button over the table: one type at a time, a second click shows all.
+function toggleVehicleFilter(type) {
+  if (!Object.hasOwn(VEHICLES, type)) return;
+  filterVehicle = filterVehicle === type ? '' : type;
+  renderFirstPage();
+}
+
+function toggleNewFilter() {
+  filterNew = !filterNew;
+  renderFirstPage();
+}
+
+// The icon in a row: show only this type. A second click changes nothing.
+function pickVehicle(type) {
+  if (!Object.hasOwn(VEHICLES, type)) return;
+  filterVehicle = type;
+  renderFirstPage();
+}
+
+// The "Нов" mark in a row: show only the new ones.
+function pickNew() {
+  filterNew = true;
+  renderFirstPage();
+}
+
+function renderVehicleFilter() {
+  document.querySelectorAll('[data-action="toggleVehicleFilter"]').forEach(btn => {
+    btn.setAttribute('aria-pressed', String(btn.dataset.arg === filterVehicle));
+  });
+  document.getElementById('new-filter').setAttribute('aria-pressed', String(filterNew));
+}
+
 // `arg` = the page number, from a button of the pager.
 function goToPage(arg) {
   const n = Number(arg);
@@ -485,8 +523,10 @@ function renderTable() {
   const filterStatus = document.getElementById('filter-status').value;
   const card         = Object.hasOwn(CARDS, filterStatus) ? CARDS[filterStatus] : null;
   renderCardState(filterStatus);
+  renderVehicleFilter();
 
   let filtered = customers.filter(c => {
+    if (!matchesVehicle(c, filterVehicle, filterNew)) return false;
     const matchText = !search ||
       c.name.toLowerCase().includes(search) ||
       c.carPlate.toLowerCase().includes(search) ||
@@ -596,10 +636,12 @@ function renderTable() {
       </td>
       <td>
         <div class="d-flex align-items-center gap-2">
-          <span class="vt-svg vt-big vt-${vehicleKey}" title="${vehicle.name}" role="img" aria-label="${vehicle.name}"></span>
+          <button type="button" class="row-pick vt-${vehicleKey}" data-action="pickVehicle" data-arg="${vehicleKey}"
+                  title="${vehicle.name}: покажи само този вид" aria-label="${vehicle.name}: покажи само този вид">
+            <span class="vt-svg vt-big vt-${vehicleKey}" aria-hidden="true"></span></button>
           <div>
             <div class="fw-semibold" style="font-size:13px;">${escHtml(c.carModel)}${c.isNew
-              ? ' <span class="badge bg-info-subtle text-info-emphasis ms-1" title="Нов автомобил">Нов</span>' : ''}</div>
+              ? ' <button type="button" class="badge bg-info-subtle text-info-emphasis border-0 ms-1 row-pick" data-action="pickNew" title="Нов автомобил: покажи само новите">Нов</button>' : ''}</div>
             <div class="text-muted" style="font-size:11px;">${escHtml(c.carPlate)}</div>
           </div>
         </div>
