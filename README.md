@@ -132,7 +132,8 @@ staff/                   staff app (local only)
     make-test-data.js    makes клиенти.xlsx with invented customers
     json-to-xlsx.js      one-time: old customers.json → клиенти.xlsx
   test/                  node --test
-plan/                    the work plan, specs, progress
+plan/                    specs (the law), progress, to-do
+docs/staff/              staff app docs and ADRs
 ```
 
 ## Docs
@@ -141,7 +142,8 @@ plan/                    the work plan, specs, progress
 |---|---|
 | [`plan/specs.md`](plan/specs.md) | Rules and decisions for development |
 | [`plan/progress.md`](plan/progress.md) | What is done, what is next |
-| [`plan/README.md`](plan/README.md) | The chapters of the work plan |
+| [`plan/to-do.md`](plan/to-do.md) | All open work |
+| [`docs/staff/`](docs/staff/README.md) | Staff app docs: architecture, components, data, flows, API, security, build, tests, roadmap, ADRs |
 | [`CLAUDE.md`](CLAUDE.md) | Short brief for the AI agent |
 | [`staff/ИНСТРУКЦИЯ.md`](staff/ИНСТРУКЦИЯ.md) | Install and daily start on the staff PC (Bulgarian) |
 

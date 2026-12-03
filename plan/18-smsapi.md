@@ -102,7 +102,7 @@ I read the full SMSAPI documentation (release of 10-11-2026). Its parts: send, s
 - [ ] `public/help/errors.html`: the same texts as in the code (the messages live in two places: `progress.md`, ch10).
 - [ ] `staff/ИНСТРУКЦИЯ.md` part "Ключовете за SMS": SMSAPI account, token, sender, top-up, where to see the delivery.
 - [ ] `README.md`: the Twilio lines.
-- [ ] `plan/15-manual-tests.md` B3.1: "no Twilio keys" → "no SMSAPI key".
+- [ ] `docs/staff/manual-tests.md` B3.1: "no Twilio keys" → "no SMSAPI key".
 
 ### Step 6. Tests
 

@@ -7,13 +7,14 @@ Two apps for ЕГЕР ООД, a family car service in Bulgaria. They share nothi
 - **Public site** (`site/index.html`): static, Bulgarian, mobile first. GitHub Pages now, Cloudflare + domain later.
 - **Staff app** (`staff/public/index.html` + `staff/server.js` + `staff/app.js`): local Node server on `127.0.0.1`. Staff keep customers and send ГТП (annual inspection) reminder SMS by hand through Twilio. Data goes to one Excel file (`exceljs`, only through `staff/lib/store.js`).
 
-The repo is in the middle of a restructure. The split into `site/` and `staff/` is done (`plan/03-split-repo.md`). `staff/lib/` has `store.js`, `paths.js`, `dates.js` (chapter 05), `reminders.js`, `sms.js` (chapter 06) and `validate.js`, `guard.js` (chapter 07). The routes are in `staff/app.js`; `staff/server.js` only starts the server.
+The staff app has full docs in `docs/staff/` (architecture, components, data model, flows, API, security, build, tests, contributor guide, known risks, glossary, roadmap) and one ADR per decision in `docs/staff/adr/` (D38). The routes are in `staff/app.js`; `staff/server.js` only starts the server.
 
 ## Read before any work
 
 1. `plan/specs.md` — the rules. It wins over every other file.
 2. `plan/progress.md` — where we are.
-3. The one chapter file in `plan/` for the present task.
+3. `plan/to-do.md` — all open work. A big new task gets its own chapter file `plan/NN-name.md`.
+4. Staff app: `docs/staff/README.md`, then the doc for the part you change.
 
 ## Hard rules
 
@@ -28,9 +29,10 @@ The repo is in the middle of a restructure. The split into `site/` and `staff/` 
 
 ## After each session
 
-- Tick the checklist in the chapter file.
-- Update `plan/progress.md` (status table and session log).
-- If a rule changed, update `plan/specs.md` first.
+- Remove done lines from `plan/to-do.md`. A chapter file that is done is deleted (git history keeps it).
+- Update `plan/progress.md` (status table and session log). Keep only open work there.
+- If a rule changed, update `plan/specs.md` first, then its ADR in `docs/staff/adr/` (D38).
+- If routes, modules, Excel columns or flows changed, update the matching doc in `docs/staff/`.
 
 ## Commands
 

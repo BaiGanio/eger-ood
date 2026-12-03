@@ -1,6 +1,8 @@
-# 15 — Manual tests and staff practice
+# Manual tests and staff practice
 
-Needs: chapter 10 (staff guide) written. Rules: `specs.md` sections 5, 6, 7.
+Moved from `plan/15-manual-tests.md` on 2026-12-03. The open runs are in [`plan/to-do.md`](../../plan/to-do.md), part 3.
+
+> **Old names.** Some steps still use the old card names: "Очакващи SMS" is now "За известяване", "Изпратени SMS" is now "Известени". B4.5 is now refused (D28). Update the steps at the next owner read.
 
 ## Why
 
@@ -10,7 +12,7 @@ The app has many edge cases. The automatic tests check the rules, but not the re
 
 - Two lists. **List A**: staff practice, easy and safe. **List B**: owner tests, the hard cases. The staff do not do list B.
 - List A runs on the **real file**, with one fake customer "ТЕСТ". The staff delete it at the end. No practice mode, no new code in the engine.
-- List A sends **real SMS** (2 at most), only to the phone of the staff. The SMS has the real Bulgarian template: `specs.md` section 9 (short English words) is for the developer account and list B.
+- List A sends **real SMS** (2 at most), only to the phone of the staff. The SMS has the real Bulgarian template: `plan/specs.md` section 9 (short English words) is for the developer account and list B.
 - List A is the page "Упражнения" under "Помощ" in the app (D11): task 11, `staff/public/help/practice.html`. Built 2026-11-15, after the owner's OK of the list and of the page proposal.
 - The page shows the real dates for today (`help/practice.js`). The staff do not work a date out. Tick boxes are not saved. No pictures: each group names its guide task.
 - The page has 21 steps. Steps A5–A6 and A16–A17 of the table below are split there, so that one step has one result. A change of list A goes into the table and into the page.
@@ -52,7 +54,7 @@ End check: search `ТЕСТ` → no row. The calendar has no orange day that you
 
 ## List B — owner tests
 
-Developer machine: `cd staff && EGER_DATA_DIR=./data npm run test-data -- --force && EGER_DATA_DIR=./data npm start`. Put your own phone number in each row that gets a send. Real sends: short English words only (`specs.md` section 9). The Windows steps run on the real PC, on a copy of the file.
+Developer machine: `cd staff && EGER_DATA_DIR=./data npm run test-data -- --force && EGER_DATA_DIR=./data npm start`. Put your own phone number in each row that gets a send. Real sends: short English words only (`plan/specs.md` section 9). The Windows steps run on the real PC, on a copy of the file.
 
 ### B1 — Excel file
 
@@ -97,7 +99,7 @@ Developer machine: `cd staff && EGER_DATA_DIR=./data npm run test-data -- --forc
 | B3.7 | Template with more than 70 Bulgarian characters. | The counter shows 2 SMS and the price for 2. |
 | B3.8 | Template with `{{xyz}}`. Save. | Saved, with a warning "Непознати променливи: {{xyz}}". Put the old template back. |
 | B3.9 | Turn the internet off. Send. | A clear error. No SMS mark. |
-| B3.10 | **KNOWN** — "SMS е изпратен, но не е записан": the row still has "Изпрати", a second paid SMS is possible. | Hard to make by hand. Decide the fix first (`progress.md`). |
+| B3.10 | **KNOWN** — "SMS е изпратен, но не е записан": the row still has "Изпрати", a second paid SMS is possible. | Hard to make by hand. Decide the fix first (`plan/progress.md`). |
 
 ### B4 — Input
 
@@ -124,37 +126,19 @@ Developer machine: `cd staff && EGER_DATA_DIR=./data npm run test-data -- --forc
 | B5.7 | Internet off. "Настройки" → "Провери сега". | "Проверката не успя…". The calendar still shows the official days. |
 | B5.8 | F12 → console, click through all pages. | No red line. |
 
-### B6 — Windows PC (with `09-packaging.md`, "Windows test")
+### B6 — Windows PC (with `plan/to-do.md`, part 2)
 
 | # | Do | You must see |
 |---|---|---|
-| B6.1 | Start from the desktop icon. | The dashboard opens. The data folder is the folder that Explorer shows as "Документи\ЕГЕР-Сервиз" (OneDrive can move it: `progress.md`). |
+| B6.1 | Start from the desktop icon. | The dashboard opens. The data folder is the folder that Explorer shows as "Документи\ЕГЕР-Сервиз" (OneDrive can move it: `plan/progress.md`). |
 | B6.2 | B1.1, B1.2 and B1.3 with real Excel. | The same results. `~$клиенти.xlsx` is a hidden file. |
 | B6.3 | Excel crashes or the PC restarts with Excel open. | If the "close Excel" message stays: the hidden lock file is the cause. |
 | B6.4 | `настройки.env` with the keys in the data folder. | No yellow banner. A send works. |
 
 ## Results
 
-Write each failed step here: step, date, what the screen showed. Then a fix goes into its own chapter, with a test (`specs.md` section 9).
+Write each failed step here: step, date, what the screen showed. Then a fix goes into its own chapter, with a test (`plan/specs.md` section 9).
 
 | Step | Date | What happened | Fix |
 |---|---|---|---|
 | | | | |
-
-## Steps
-
-- [x] Lists A and B written in this file (2026-11-15).
-- [ ] Owner reads list B: add, remove, change steps.
-- [x] Owner OK of list A and of the page proposal (2026-11-15: "all good").
-- [x] Page "Упражнения" under "Помощ" for list A, in Bulgarian: `help/practice.html`, `help/practice.js`, line 11 in `help/tasks.js`, styles in `help.css`, `test/practice.test.js`.
-- [ ] Owner reads the page text in the browser.
-- [ ] Owner runs list B on the developer machine.
-- [ ] Owner runs B6 on the Windows PC.
-- [ ] Staff run list A with the owner next to them.
-- [ ] Failed steps are in "Results" and in `progress.md`.
-
-## Done when
-
-- List A is a page in the app and the staff did it one time with no surprise.
-- Each step of list B has a tick or a line in "Results".
-- Each **KNOWN** step has a decision: fix or accept.

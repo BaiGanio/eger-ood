@@ -1,4 +1,4 @@
-// The dates of the practice page (practice.html, plan/15-manual-tests.md).
+// The dates of the practice page (practice.html, docs/staff/manual-tests.md).
 // A step needs a date near today, so the page works the date out: a wrong
 // date gives a wrong status, and the staff then think the app is broken.
 // A module: the server refuses inline scripts.
